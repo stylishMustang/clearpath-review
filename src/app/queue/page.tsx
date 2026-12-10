@@ -177,16 +177,12 @@ export default function Queue() {
               )}
               <div className="max-h-64 overflow-y-auto rounded-xl border border-border bg-fill p-3.5 text-sm leading-relaxed whitespace-pre-wrap">{shown.source.body}</div>
               <div>
-                <div className="eyebrow mb-2 text-xs!">What the system did with it</div>
                 <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm sm:grid-cols-4">
                   <div><dt className="text-xs text-muted-foreground">Classified as</dt><dd className="font-medium">{PRODUCT_LABEL[shown.product]} · {CHANNEL_LABEL[shown.channel]}</dd></div>
                   <div><dt className="text-xs text-muted-foreground">Risk</dt><dd><TierBadge tier={tierOf(shown)} /></dd></div>
                   <div><dt className="text-xs text-muted-foreground">Urgency</dt><dd className="font-medium">{urgency(shown, now).label}{shown.launchDate && ` · ${shown.launchDate}`}</dd></div>
                   <div><dt className="text-xs text-muted-foreground">Routed to</dt><dd className="font-medium">{userById(shown.assigneeId)?.name ?? "Unassigned"}</dd></div>
                 </dl>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Automated review found {latest(shown).flags.length === 0 ? "no issues" : `${latest(shown).flags.length} issue${latest(shown).flags.length > 1 ? "s" : ""}`}. A person makes the decision.
-                </p>
                 {!!shown.source.notes?.length && (
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-ink-orange">{shown.source.notes.map((n) => <li key={n}>{n}</li>)}</ul>
                 )}
