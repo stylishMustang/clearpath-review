@@ -1,3 +1,8 @@
+/**
+ * Data types for the whole app. Everything here is plain JSON so it can be
+ * saved to localStorage as is. See docs/data-model.md for field-by-field notes.
+ */
+
 export type Product = "personal_loan" | "credit_card" | "mortgage_prequal" | "brand";
 export type Channel =
   | "email"

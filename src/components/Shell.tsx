@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * App frame: the navy sidebar on desktop, a top bar and bottom tab bar on
+ * phones, and the "Viewing as" menu that stands in for sign-in.
+ */
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";

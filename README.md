@@ -1,34 +1,53 @@
-# ClearPath Review
+# ClearPath Reviews
 
-A marketing compliance review workflow for a (fictional) consumer lender. It replaces an Excel + email process with structured intake, an automated pre-screen, risk-based routing, diff-based re-review and an audit trail.
+An internal tool for a (fictional) consumer lender's marketing compliance team. It replaces an Excel + email review process: requests that arrive by email are loaded into a review queue automatically, pre-screened against a rule set, classified by risk and urgency, assigned to a reviewer, and decided on a review page that works like a pull request. Every step is logged.
 
-Take-home project. Product reasoning, assumptions, metrics and roadmap are in [PRODUCT.md](PRODUCT.md).
+Take-home project. The product reasoning, assumptions, metrics and roadmap are in [PRODUCT.md](PRODUCT.md). Technical documentation is in [docs/](docs/README.md).
+
+**Live demo:** https://clearpath-review-beta.vercel.app
 
 ## What to try
 
-1. **Review queue** → items with "View original email" were loaded from email automatically (fields extracted, copy pre-screened, risk and urgency classified, reviewer assigned). Open the DealHarbor one: the hidden instruction aimed at an automated reviewer is flagged and never acted on. "Add email" simulates a new message arriving.
-2. **New submission** → "Load a risky example". Flags appear as you type; add library disclosures and watch them clear.
-3. Switch **Viewing as** to *Jordan Lee* → **Review queue** → select the fast-track items → approve in one click.
-4. As *Sam Okafor*, open **CP-1036** → "Insert the flags as feedback" → Request changes.
-5. As *Diego Alvarez*, open CP-1036 → Edit copy → Resubmit. The reviewer now sees a diff and which flags were resolved.
-6. **CP-1037** shows a precedent match against an approved asset. **Audit log** exports CSV.
+The demo opens on the review queue. Use the user menu at the bottom of the sidebar ("Viewing as") to switch between a marketer, a reviewer and the compliance lead. "Reset demo data" in the same menu restores the starting state.
 
-"Reset demo" restores the starting data.
+1. **Review queue.** Every item arrived by email. Click "View original email" on a row to read the message and see how it was classified. Click the refresh icon in the toolbar to check for new email: a risky affiliate listing arrives, then a routine internal request.
+2. **Open CP-1036** (WalletWise partner email blast). Each finding is numbered and pinned to the exact phrase in the copy. The disclosure check shows what is missing.
+3. **Discussion.** Click "Insert the 5 flags as feedback" to drop the findings into a comment, type `@` to tag a colleague, and post.
+4. **Reviewers.** Use the "Reviewers" button to add a second reviewer.
+5. **Review.** Click "Review v1" next to the title, choose Request changes, add a summary and submit. A reply to the original sender is drafted and shown on the page.
+6. **Resubmit.** Switch to Diego Alvarez, open CP-1036, edit the copy (one-click fixes and library inserts are in the editor) and resubmit. The reviewer now sees a word-level diff and which flags were resolved.
+7. **Open the item from DealHarbor** in the queue. The email contains a hidden instruction aimed at an automated reviewer. It is flagged as high severity and never acted on.
+8. **Audit log & rules.** The log exports to CSV. On the Rules tab, add a phrase rule, then start a New submission containing that phrase to see it fire.
+
+CP-1032 (in the Decided tab) shows a completed two-version review with its approval record.
+
+## What is simulated
+
+There is no backend. Data lives in the browser's `localStorage` and is seeded with demo content.
+
+- **Email in:** sample emails stand in for a shared review mailbox. Nothing is fetched from a real mailbox.
+- **Email out:** replies to senders and notifications to reviewers are drafted, shown on the item and logged, but not sent.
+- **Users:** the "Viewing as" menu replaces sign-in.
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind, with shadcn/ui components (Radix) themed in a white, near-black and blue palette with a navy sidebar
-- State: React context persisted to `localStorage`, seeded with demo data (no backend needed)
-- Rules engine: `src/lib/rules.ts`, 18 explainable checks, each citing its regulation
-- Email intake: `src/lib/inbox.ts` (sample mailbox and rule-based parser) and `src/app/api/email-extract/route.ts` (optional Claude extraction). Email is treated as untrusted data.
-- Optional AI second review: `src/app/api/ai-review/route.ts` using the Anthropic SDK (`claude-opus-5-5`, structured output). Disabled unless `ANTHROPIC_API_KEY` is set.
+- Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, shadcn/ui components on Radix
+- State: React context persisted to `localStorage`
+- Rules engine: 18 built-in checks, each citing its regulation, plus phrase rules added in the app
+- Optional AI second review: Anthropic SDK (`claude-opus-5-5`, structured output). Off unless `ANTHROPIC_API_KEY` is set
 
 ```
-src/lib/rules.ts      pre-screen rules, risk tiering, similarity, word diff
-src/lib/seed.ts       demo users, library and submissions
-src/lib/store.tsx     state, routing, SLA and audit logging
-src/lib/inbox.ts      sample emails, email parser, instruction-text detector
-src/app/              queue (home), submit, review/[id], library, audit
+src/lib/rules.ts      pre-screen rules, suggested fixes, risk tiering, similarity, word diff
+src/lib/inbox.ts      sample emails, email parser, detector for text aimed at automated reviewers
+src/lib/seed.ts       demo users, approved library and seeded items
+src/lib/store.tsx     state: intake, assignment, decisions, replies, notifications, audit log
+src/app/queue         review queue (home)
+src/app/review/[id]   review page: copy, findings, discussion, reviewers, decision
+src/app/submit        new submission form with live pre-screen
+src/app/library       approved disclosures
+src/app/audit         audit log and rules
+src/app/api/ai-review        optional Claude second review
+src/app/api/email-extract    optional Claude email extraction (not called by the current UI)
 ```
 
 ## Run locally
@@ -38,7 +57,7 @@ npm install
 npm run dev
 ```
 
-To enable the AI panel, copy `.env.example` to `.env.local` and add a key.
+To enable the AI second review, copy `.env.example` to `.env.local` and add an Anthropic API key.
 
 ## Notes
 

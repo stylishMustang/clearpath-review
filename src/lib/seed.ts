@@ -1,3 +1,9 @@
+/**
+ * Demo data: the fixed list of users, the approved-language library, and the
+ * items the queue starts with. buildSeed() turns the short definitions below
+ * into full submissions, running the same pre-screen a real item would get.
+ */
+
 import { riskTier, screen } from "./rules";
 import type { AuditEvent, CustomRule, EmailSource, Channel, LibraryItem, Product, Status, Submission, User, Version } from "./types";
 

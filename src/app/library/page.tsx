@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Approved library: disclosure wording compliance has already cleared, with
+ * who approved it and when it is due for re-review.
+ */
+
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";

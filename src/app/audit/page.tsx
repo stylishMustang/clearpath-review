@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Audit log and rules. The log lists every recorded event and exports to CSV.
+ * The Rules tab shows the built-in rules and lets compliance add phrase rules.
+ */
+
 import Link from "next/link";
 import { useState } from "react";
 import { Download, Plus, Search, Trash2 } from "lucide-react";

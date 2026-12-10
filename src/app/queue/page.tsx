@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Review queue (the home page). Lists items by tab (open, with marketing,
+ * decided), sorted by SLA, with the original email one click away. The
+ * refresh button stands in for checking the review mailbox.
+ */
+
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Mail, OctagonAlert, RefreshCw, Search, Sparkles, Zap } from "lucide-react";

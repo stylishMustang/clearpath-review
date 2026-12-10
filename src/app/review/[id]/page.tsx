@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * Review page for one item, laid out like a pull request: the copy with
+ * findings pinned to it, the discussion, the reviewers, and one Review button
+ * for the decision. Marketers see the same page with an edit-and-resubmit
+ * option when changes were requested.
+ */
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";

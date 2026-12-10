@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * The copy form used by New submission and by "Edit copy" on the review page.
+ * Runs the pre-screen on every change and shows the findings beside the
+ * fields, with one-click fixes and inserts from the approved library.
+ */
+
 import { Check, CircleCheck, Plus, Wand2 } from "lucide-react";
 import { disclosureStates, FlagCard, Pill, TierBadge } from "@/components/bits";
 import { Button } from "@/components/ui/button";

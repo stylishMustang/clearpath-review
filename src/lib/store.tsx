@@ -1,5 +1,19 @@
 "use client";
 
+/**
+ * Application state and every action that changes it.
+ *
+ * There is no backend. One object (SeedData) is held in React context and
+ * written to localStorage after each change. Pages read it with useStore()
+ * and call the actions returned from it; nothing else writes state.
+ *
+ * Each action runs inside mutate(), which hands it a log() function, so
+ * a change and its audit entry are made together.
+ *
+ * Outgoing email (replies to senders, notifications to colleagues) is
+ * recorded on the item and in the audit log. Nothing is actually sent.
+ */
+
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { riskTier, routeTo, screen, setCustomRules, similarity, SLA_HOURS } from "./rules";
 import { INBOX, parseEmail, type InboxEmail } from "./inbox";
@@ -122,8 +136,11 @@ function seedWithEmail(): SeedData {
 /** Everyone reviewing an item, primary owner first. */
 export const reviewersOf = (s: Submission): string[] => [...(s.assigneeId ? [s.assigneeId] : []), ...(s.coReviewers ?? [])];
 
+/** The version currently under review. */
 export const latest = (s: Submission): Version => s.versions[s.versions.length - 1];
+/** Risk tier of the current version. */
 export const tierOf = (s: Submission): RiskTier => riskTier(latest(s).flags, s.product, s.channel);
+/** Waiting on compliance (as opposed to waiting on marketing, or decided). */
 export const isOpen = (s: Submission) => s.status === "submitted" || s.status === "in_review";
 
 /** SLA clock starts at the latest (re)submission. */
@@ -146,6 +163,7 @@ export function precedent(s: Submission, all: Submission[]): { id: string; score
 /** Zero flags, low tier: eligible for one-click approval. */
 export const fastTrack = (s: Submission) => isOpen(s) && tierOf(s) === "Low" && latest(s).flags.length === 0;
 
+/** High risk goes to counsel. Everything else goes to the analyst with the fewest open items. */
 function pickAssignee(tier: RiskTier, subs: Submission[]): string {
   const pool = routeTo(tier) === "counsel" ? ["u-sam"] : ["u-jordan", "u-nadia"];
   const load = (id: string) => subs.filter((s) => s.assigneeId === id && isOpen(s)).length;
@@ -205,6 +223,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(USER_KEY, id);
         setUserId(id);
       },
+      // New item from the form.
       submit: (n) => {
         const id = `CP-${data.nextId}`;
         mutate((d, log) => {
@@ -239,6 +258,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
         return id;
       },
+      // New item from an email (the refresh button on the queue).
       ingestEmail: (e) => {
         const id = `CP-${data.nextId}`;
         mutate((d, log) => {
@@ -246,6 +266,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
         return id;
       },
+      // Marketing sends revised copy: add a version, screen it, reopen the item.
       resubmit: (id, { libraryIds, ...v }) =>
         mutate((d, log) => {
           const s = d.submissions.find((x) => x.id === id);
@@ -259,6 +280,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           log("system", id, "Pre-screen", `${flags.length} flag(s) on v${s.versions.length}`);
           log(user.id, id, `Resubmitted v${s.versions.length}`, s.title);
         }),
+      // Replace the primary reviewer. The UI now uses toggleReviewer; kept for single-owner handover.
       claim: (id, assigneeId) =>
         mutate((d, log) => {
           const s = d.submissions.find((x) => x.id === id);
@@ -313,6 +335,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             log("system", id, "Reviewer notified", `Email to ${u.name} <${emailOf(u)}> (simulated send)`);
           }
         }),
+      // Approve, request changes or reject. Also drafts the reply to the sender.
       decide: (ids, decision, note) =>
         mutate((d, log) => {
           const at = new Date().toISOString();
@@ -335,6 +358,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }
           }
         }),
+      // Post a comment. @mentions and everyone following the item are notified.
       comment: (id, text) =>
         mutate((d, log) => {
           const s = d.submissions.find((x) => x.id === id);
@@ -362,6 +386,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           }
           if (followers.length) log("system", id, "Comment emailed", `To ${followers.map((u) => u.name).join(", ")} (simulated send)`);
         }),
+      // Store the optional AI second review on the current version.
       attachAI: (id, ai) =>
         mutate((d, log) => {
           const s = d.submissions.find((x) => x.id === id);
@@ -369,6 +394,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           s.versions[s.versions.length - 1].ai = ai;
           log("system", id, "AI second review", `${ai.issues.length} issue(s) via ${ai.model}`);
         }),
+      // Phrase rules added from the Rules tab.
       addRule: (r) =>
         mutate((d, log) => {
           const rule: CustomRule = { ...r, id: `CUSTOM-${Date.now()}`, createdBy: user.id, createdAt: new Date().toISOString() };

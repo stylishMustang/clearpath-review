@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Small shared pieces: status and risk badges, the flag card, the SLA chip,
+ * and Marked, which draws numbered highlights on the phrases the rules matched.
+ */
+
 import { Info, OctagonAlert, TriangleAlert } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";

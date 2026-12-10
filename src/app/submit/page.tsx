@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * New submission form, for marketers who would sooner fill in a form than
+ * send an email. Goes through the same screening and assignment as email.
+ */
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
