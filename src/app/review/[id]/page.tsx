@@ -206,47 +206,6 @@ export default function Review() {
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
-          <div className="flex -space-x-2">
-            {reviewers.map((rid) => <UserAvatar key={rid} user={userById(rid)} className="ring-2 ring-card" />)}
-            {!reviewers.length && <UserAvatar user={undefined} />}
-          </div>
-          <div className="text-sm leading-tight">
-            <div className="text-xs text-muted-foreground">{reviewers.length > 1 ? `${reviewers.length} reviewers` : "Reviewer"}</div>
-            <div className="font-medium">{reviewers.map((rid) => userById(rid)?.name).join(", ") || "Unassigned"}</div>
-            {isOpen(s) && <SlaChip due={dueAt(s)} now={now} />}
-          </div>
-          {canReview && isOpen(s) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" aria-label="Edit reviewers"><UserRoundPen />Reviewers</Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72">
-                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Reviewers on this item</DropdownMenuLabel>
-                {USERS.filter((u) => u.role !== "marketer").map((u) => {
-                  const on = reviewers.includes(u.id);
-                  return (
-                    <DropdownMenuCheckboxItem
-                      key={u.id}
-                      checked={on}
-                      disabled={on && reviewers.length === 1}
-                      onSelect={(e) => e.preventDefault()}
-                      onCheckedChange={() => {
-                        store.toggleReviewer(s.id, u.id);
-                        toast.success(on ? `${u.name} removed from ${s.id}` : `${u.name} added to ${s.id}`, { description: on || u.id === user.id ? undefined : `${u.name} was notified by email.` });
-                      }}
-                    >
-                      <span className="flex-1">{u.id === user.id ? `${u.name} (me)` : u.name}</span>
-                      <span className="text-xs text-muted-foreground">{u.title.replace("Compliance ", "").replace("Head of Marketing Compliance", "Lead")}</span>
-                    </DropdownMenuCheckboxItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
@@ -385,6 +344,45 @@ export default function Review() {
 
         {/* Review side */}
         <div className="space-y-4 lg:col-span-2">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
+          <div className="flex -space-x-2">
+            {reviewers.map((rid) => <UserAvatar key={rid} user={userById(rid)} className="ring-2 ring-card" />)}
+            {!reviewers.length && <UserAvatar user={undefined} />}
+          </div>
+          <div className="min-w-0 flex-1 text-sm leading-tight">
+            <div className="text-xs text-muted-foreground">{reviewers.length > 1 ? `${reviewers.length} reviewers` : "Reviewer"}</div>
+            <div className="font-medium">{reviewers.map((rid) => userById(rid)?.name).join(", ") || "Unassigned"}</div>
+            {isOpen(s) && <SlaChip due={dueAt(s)} now={now} />}
+          </div>
+          {canReview && isOpen(s) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" aria-label="Edit reviewers"><UserRoundPen />Reviewers</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Reviewers on this item</DropdownMenuLabel>
+                {USERS.filter((u) => u.role !== "marketer").map((u) => {
+                  const on = reviewers.includes(u.id);
+                  return (
+                    <DropdownMenuCheckboxItem
+                      key={u.id}
+                      checked={on}
+                      disabled={on && reviewers.length === 1}
+                      onSelect={(e) => e.preventDefault()}
+                      onCheckedChange={() => {
+                        store.toggleReviewer(s.id, u.id);
+                        toast.success(on ? `${u.name} removed from ${s.id}` : `${u.name} added to ${s.id}`, { description: on || u.id === user.id ? undefined : `${u.name} was notified by email.` });
+                      }}
+                    >
+                      <span className="flex-1">{u.id === user.id ? `${u.name} (me)` : u.name}</span>
+                      <span className="text-xs text-muted-foreground">{u.title.replace("Compliance ", "").replace("Head of Marketing Compliance", "Lead")}</span>
+                    </DropdownMenuCheckboxItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          </div>
           {s.status === "approved" && s.decidedAt && (
             <Card className="border-ink-green/40">
               <CardHeader>
