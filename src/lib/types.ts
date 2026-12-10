@@ -80,6 +80,17 @@ export interface Submission {
   versions: Version[];
   comments: Comment[];
   libraryIds: string[];
+  /** Set when the submission was created from an email in the shared inbox. */
+  source?: EmailSource;
+}
+
+export interface EmailSource {
+  emailId: string;
+  fromName: string;
+  from: string;
+  subject: string;
+  /** How the fields were extracted from the email. */
+  extractedBy: "rules" | "ai";
 }
 
 export interface AuditEvent {

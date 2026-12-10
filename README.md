@@ -6,11 +6,12 @@ Take-home project. Product reasoning, assumptions, metrics and roadmap are in [P
 
 ## What to try
 
-1. **New submission** → "Load a risky example". Flags appear as you type; add library disclosures and watch them clear.
-2. Switch **Viewing as** to *Jordan Lee* → **Review queue** → select the fast-track items → approve in one click.
-3. As *Sam Okafor*, open **CP-1036** → "Insert the flags as feedback" → Request changes.
-4. As *Diego Alvarez*, open CP-1036 → Edit copy → Resubmit. The reviewer now sees a diff and which flags were resolved.
-5. **CP-1037** shows a precedent match against an approved asset. **Audit log** exports CSV.
+1. **Inbox** → open the DealHarbor email → "Import as submission". The fields are filled in from the email, the copy is pre-screened, and the hidden instruction aimed at an automated reviewer is flagged. You can also paste your own email.
+2. **New submission** → "Load a risky example". Flags appear as you type; add library disclosures and watch them clear.
+3. Switch **Viewing as** to *Jordan Lee* → **Review queue** → select the fast-track items → approve in one click.
+4. As *Sam Okafor*, open **CP-1036** → "Insert the flags as feedback" → Request changes.
+5. As *Diego Alvarez*, open CP-1036 → Edit copy → Resubmit. The reviewer now sees a diff and which flags were resolved.
+6. **CP-1037** shows a precedent match against an approved asset. **Audit log** exports CSV.
 
 "Reset demo" restores the starting data.
 
@@ -18,14 +19,16 @@ Take-home project. Product reasoning, assumptions, metrics and roadmap are in [P
 
 - Next.js (App Router) + TypeScript + Tailwind, with shadcn/ui components (Radix) themed to an iOS-style look
 - State: React context persisted to `localStorage`, seeded with demo data (no backend needed)
-- Rules engine: `src/lib/rules.ts`, 17 explainable checks, each citing its regulation
+- Rules engine: `src/lib/rules.ts`, 18 explainable checks, each citing its regulation
+- Email intake: `src/lib/inbox.ts` (sample mailbox and rule-based parser) and `src/app/api/email-extract/route.ts` (optional Claude extraction). Email is treated as untrusted data.
 - Optional AI second review: `src/app/api/ai-review/route.ts` using the Anthropic SDK (`claude-opus-5-5`, structured output). Disabled unless `ANTHROPIC_API_KEY` is set.
 
 ```
 src/lib/rules.ts      pre-screen rules, risk tiering, similarity, word diff
 src/lib/seed.ts       demo users, library and submissions
 src/lib/store.tsx     state, routing, SLA and audit logging
-src/app/              dashboard, queue, submit, review/[id], library, audit, about
+src/lib/inbox.ts      sample emails, email parser, instruction-text detector
+src/app/              dashboard, inbox, queue, submit, review/[id], library, audit, about
 ```
 
 ## Run locally

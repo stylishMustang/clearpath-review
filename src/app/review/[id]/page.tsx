@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronLeft, CircleCheck, Send, Sparkles, Zap } from "lucide-react";
+import { ChevronLeft, CircleCheck, Mail, Send, Sparkles, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { CopyEditor, type CopyValue } from "@/components/CopyEditor";
 import { FlagCard, fmtDate, SectionLabel, SlaChip, StatusBadge, TierBadge, UserAvatar } from "@/components/bits";
@@ -114,6 +114,12 @@ export default function Review() {
             <span className="font-mono">{s.id}</span> · {PRODUCT_LABEL[s.product]} · {CHANNEL_LABEL[s.channel]}
             {s.affiliate && <> · partner: {s.affiliate}</>} · submitted by {userById(s.submitterId)?.name} · launch {s.launchDate}
           </div>
+          {s.source && (
+            <div className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <Mail className="size-3.5 shrink-0" />
+              <span>Imported from email: {s.source.fromName} ({s.source.from}), “{s.source.subject}”. Fields extracted by {s.source.extractedBy === "ai" ? "AI" : "rules"} and confirmed by a person.</span>
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-3 rounded-2xl bg-card px-3.5 py-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
           <UserAvatar user={userById(s.assigneeId)} />

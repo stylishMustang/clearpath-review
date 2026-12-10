@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BookCheck, ChevronsUpDown, Gauge, Inbox, Info, RotateCcw, ScrollText, ShieldCheck, SquarePen } from "lucide-react";
+import { BookCheck, ChevronsUpDown, Gauge, Inbox, Info, Mail, RotateCcw, ScrollText, ShieldCheck, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/bits";
 import {
@@ -26,17 +26,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { INBOX } from "@/lib/inbox";
 import { USERS } from "@/lib/seed";
 import { isOpen, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Dashboard", short: "Dashboard", icon: Gauge },
-  { href: "/queue", label: "Review queue", short: "Queue", icon: Inbox },
-  { href: "/submit", label: "New submission", short: "New", icon: SquarePen },
-  { href: "/library", label: "Approved library", short: "Library", icon: BookCheck },
-  { href: "/audit", label: "Audit log", short: "Audit", icon: ScrollText },
-  { href: "/about", label: "About this build", short: "About", icon: Info },
+  { href: "/", label: "Dashboard", short: "Dashboard", icon: Gauge, tab: true },
+  { href: "/inbox", label: "Inbox", short: "Inbox", icon: Mail, tab: true },
+  { href: "/queue", label: "Review queue", short: "Queue", icon: Inbox, tab: true },
+  { href: "/submit", label: "New submission", short: "New", icon: SquarePen, tab: true },
+  { href: "/library", label: "Approved library", short: "Library", icon: BookCheck, tab: true },
+  { href: "/audit", label: "Audit log", short: "Audit", icon: ScrollText, tab: false },
+  { href: "/about", label: "About this build", short: "About", icon: Info, tab: false },
 ];
 
 const ROLE_LABEL = { marketer: "Marketing", reviewer: "Compliance", lead: "Compliance lead" } as const;
@@ -84,11 +86,12 @@ function UserMenu({ compact, onReset }: { compact?: boolean; onReset: () => void
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        {compact && (
-          <DropdownMenuItem asChild>
-            <Link href="/about"><Info /> About this build</Link>
+        {compact && NAV.filter((n) => !n.tab).map((n) => (
+          <DropdownMenuItem key={n.href} asChild>
+            <Link href={n.href}><n.icon /> {n.label}</Link>
           </DropdownMenuItem>
-        )}
+        ))}
+        {compact && <DropdownMenuSeparator />}
         <DropdownMenuItem variant="destructive" onSelect={onReset}>
           <RotateCcw /> Reset demo data
         </DropdownMenuItem>
@@ -102,6 +105,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { submissions, reset } = useStore();
   const [confirmReset, setConfirmReset] = useState(false);
   const open = submissions.filter(isOpen).length;
+  const mail = INBOX.filter((e) => !submissions.some((s) => s.source?.emailId === e.id)).length;
+  const badge = (href: string) => (href === "/queue" ? open : href === "/inbox" ? mail : 0);
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href) || (href === "/queue" && path.startsWith("/review")));
 
   return (
@@ -124,8 +129,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 <n.icon className={cn("size-[18px]", active ? "text-white" : "text-ink-blue")} strokeWidth={2} />
                 <span className="flex-1">{n.label}</span>
-                {n.href === "/queue" && open > 0 && (
-                  <span className={cn("text-[13px] tabular-nums", active ? "text-white/85" : "text-muted-foreground")}>{open}</span>
+                {badge(n.href) > 0 && (
+                  <span className={cn("text-[13px] tabular-nums", active ? "text-white/85" : "text-muted-foreground")}>{badge(n.href)}</span>
                 )}
               </Link>
             );
@@ -148,7 +153,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       {/* Tab bar (phone) */}
       <nav className="material hairline-t fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Main">
-        {NAV.slice(0, 5).map((n) => {
+        {NAV.filter((n) => n.tab).map((n) => {
           const active = isActive(n.href);
           return (
             <Link
@@ -159,8 +164,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             >
               <n.icon className="size-6" strokeWidth={active ? 2.25 : 1.75} />
               {n.short}
-              {n.href === "/queue" && open > 0 && (
-                <span className="absolute top-0 left-1/2 ml-2 min-w-[18px] rounded-full bg-ios-red px-1 text-center text-[11px] leading-[18px] font-semibold text-white">{open}</span>
+              {badge(n.href) > 0 && (
+                <span className="absolute top-0 left-1/2 ml-2 min-w-[18px] rounded-full bg-ios-red px-1 text-center text-[11px] leading-[18px] font-semibold text-white">{badge(n.href)}</span>
               )}
             </Link>
           );

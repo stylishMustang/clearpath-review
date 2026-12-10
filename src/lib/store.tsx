@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { riskTier, routeTo, screen, similarity, SLA_HOURS } from "./rules";
 import { buildSeed, USERS, type SeedData } from "./seed";
-import type { AIResult, Channel, Product, RiskTier, Submission, User, Version } from "./types";
+import type { AIResult, Channel, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
 
 const KEY = "clearpath-review-v1";
 const USER_KEY = "clearpath-review-user";
@@ -19,6 +19,9 @@ export interface NewSubmission {
   disclosures: string;
   landingUrl: string;
   libraryIds: string[];
+  /** Email import: where it came from, and the marketer to credit if the sender is internal. */
+  source?: EmailSource;
+  submitterId?: string;
 }
 
 interface Store extends SeedData {
@@ -127,13 +130,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             product: n.product,
             channel: n.channel,
             affiliate: n.affiliate || undefined,
-            submitterId: user.id,
+            submitterId: n.submitterId ?? user.id,
             launchDate: n.launchDate,
             createdAt: at,
             status: "submitted",
             versions: [{ n: 1, headline: n.headline, body: n.body, disclosures: n.disclosures, landingUrl: n.landingUrl, submittedAt: at, flags }],
             comments: [],
             libraryIds: n.libraryIds,
+            source: n.source,
           };
           const tier = tierOf(sub);
           sub.assigneeId = pickAssignee(tier, d.submissions);
@@ -141,7 +145,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           d.nextId += 1;
           log("system", id, "Routed", `${tier} risk → ${USERS.find((u) => u.id === sub.assigneeId)?.name}`);
           log("system", id, "Pre-screen", `${flags.length} flag(s) on v1`);
-          log(user.id, id, "Submitted", n.title);
+          if (n.source) {
+            log(user.id, id, "Imported from email", `From ${n.source.fromName} <${n.source.from}>: “${n.source.subject}” (fields extracted by ${n.source.extractedBy === "ai" ? "AI" : "rules"}, confirmed by ${user.name})`);
+          } else {
+            log(user.id, id, "Submitted", n.title);
+          }
         });
         return id;
       },

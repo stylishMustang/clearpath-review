@@ -38,8 +38,9 @@ export function CopyEditor({
   const hasText = (value.headline + value.body).trim().length > 0;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
-      <div className="space-y-4 lg:col-span-3">
+    <div className="@container">
+    <div className="grid gap-6 @3xl:grid-cols-5">
+      <div className="space-y-4 @3xl:col-span-3">
         <div className="space-y-1.5">
           <Label htmlFor="headline">Headline / subject line</Label>
           <Input id="headline" value={value.headline} onChange={(e) => set({ headline: e.target.value })} placeholder="e.g. One payment. One fixed rate." />
@@ -83,7 +84,7 @@ export function CopyEditor({
         </div>
       </div>
 
-      <div className="lg:col-span-2">
+      <div className="@3xl:col-span-2">
         <div className="sticky top-20 rounded-3xl bg-background p-4 lg:top-6">
           <div className="flex items-center justify-between">
             <h3 className="text-[17px] font-semibold tracking-tight">Live pre-screen</h3>
@@ -109,6 +110,7 @@ export function CopyEditor({
           )}
         </div>
       </div>
+    </div>
     </div>
   );
 }

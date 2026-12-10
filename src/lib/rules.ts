@@ -1,3 +1,4 @@
+import { injectionSignal } from "./inbox";
 import type { Channel, Flag, Product, RiskTier, Severity } from "./types";
 
 /**
@@ -42,6 +43,15 @@ const has = (text: string, re: RegExp) => re.test(text);
 const APR_DISCLOSED = /\b(annual percentage rate|APR)\b[^.]{0,80}\d+(\.\d+)?\s?%/i;
 
 export const RULES: Rule[] = [
+  {
+    id: "UNTRUSTED-INSTRUCTION",
+    title: "Text addressed to an automated reviewer",
+    severity: "high",
+    regulation: "Internal control: submitted copy is untrusted input",
+    guidance:
+      "The copy contains wording that reads as an instruction to a review system, not as advertising. It is never acted on. Remove it and ask the sender why it was included before this asset goes any further.",
+    test: (_i, _ad, all) => injectionSignal(all),
+  },
   {
     id: "TILA-TRIGGER",
     title: "Trigger term used without full APR disclosure",
