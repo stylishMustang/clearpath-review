@@ -11,7 +11,7 @@ export const USERS: User[] = [
   { id: "u-avery", name: "Avery Chen", title: "Head of Marketing Compliance", role: "lead" },
 ];
 
-export const SYSTEM_USER: User = { id: "system", name: "ClearPath Review", title: "Automation", role: "lead" };
+export const SYSTEM_USER: User = { id: "system", name: "ClearPath Reviews", title: "Automation", role: "lead" };
 
 export const emailOf = (u: User) => `${u.name.toLowerCase().replace(/\s+/g, ".")}@clearpath.example`;
 

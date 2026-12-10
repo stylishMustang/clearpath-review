@@ -9,7 +9,7 @@ import { Toaster } from "@/components/ui/sonner";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "ClearPath Review — marketing compliance workflow",
+  title: "ClearPath Reviews",
   description: "Intake, automated pre-screen, risk-based routing and audit trail for marketing compliance review.",
 };
 

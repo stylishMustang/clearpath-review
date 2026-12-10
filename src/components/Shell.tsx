@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BookCheck, ChevronsUpDown, Inbox, RotateCcw, ScrollText, ShieldCheck, SquarePen } from "lucide-react";
+import { BookCheck, ChevronsUpDown, Inbox, RotateCcw, ScrollText, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/bits";
 import {
@@ -39,13 +39,10 @@ const NAV = [
 
 const ROLE_LABEL = { marketer: "Marketing", reviewer: "Compliance", lead: "Compliance lead" } as const;
 
-function Brand({ dark }: { dark?: boolean }) {
+function Brand() {
   return (
-    <Link href="/queue" className="flex shrink-0 items-center gap-2">
-      <span className={cn("flex size-8 items-center justify-center rounded-lg", dark ? "bg-bone text-plum" : "bg-plum text-bone")}>
-        <ShieldCheck className="size-[18px]" strokeWidth={2} />
-      </span>
-      <span className="text-[17px] font-semibold tracking-[0.04em] uppercase">ClearPath</span>
+    <Link href="/queue" className="shrink-0 text-[17px] font-semibold tracking-tight">
+      ClearPath Reviews
     </Link>
   );
 }
@@ -105,7 +102,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen">
       {/* Sidebar (desktop) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-plum-deep px-3 pt-5 pb-4 text-bone lg:flex">
-        <div className="px-2"><Brand dark /></div>
+        <div className="px-2"><Brand /></div>
         <nav className="mt-6 flex-1 space-y-0.5" aria-label="Main">
           {NAV.map((n) => {
             const active = isActive(n.href);
