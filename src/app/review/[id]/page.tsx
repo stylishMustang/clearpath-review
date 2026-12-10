@@ -1,22 +1,25 @@
 "use client";
 
 /**
- * Review page for one item, laid out like a pull request: the copy with
- * findings pinned to it, the discussion, the reviewers, and one Review button
- * for the decision. Marketers see the same page with an edit-and-resubmit
- * option when changes were requested.
+ * Review page for one item, modelled on pull-request review. A reviewer first
+ * sees the copy on its own; "Start review" reveals the automated findings
+ * beside it and lets them suggest wording changes by selecting text. "Finish
+ * review" records the decision. The submitter applies suggestions, which
+ * creates a new version. Reply, original email and audit trail sit in closed
+ * sections at the bottom.
  */
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AtSign, BadgeCheck, Bell, ChevronDown, ChevronLeft, CircleCheck, ListPlus, Mail, Send, Sparkles, UserRoundPen } from "lucide-react";
+import { AtSign, BadgeCheck, Bell, ChevronDown, ChevronLeft, CircleCheck, History, ListPlus, Mail, PencilLine, Play, Send, Sparkles, UserRoundPen } from "lucide-react";
 import { toast } from "sonner";
 import { CopyEditor, type CopyValue } from "@/components/CopyEditor";
 import { disclosureStates, FlagCard, fmtDate, Marked, Pill, SectionLabel, SlaChip, StatusBadge, TierBadge, UserAvatar } from "@/components/bits";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,7 +28,7 @@ import { wordDiff } from "@/lib/rules";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { USERS, userById } from "@/lib/seed";
 import { dueAt, isOpen, latest, precedent, reviewersOf, tierOf, useStore } from "@/lib/store";
-import { CHANNEL_LABEL, PRODUCT_LABEL, type AIResult } from "@/lib/types";
+import { CHANNEL_LABEL, PRODUCT_LABEL, type AIResult, type Suggestion } from "@/lib/types";
 
 function Diff({ a, b }: { a: string; b: string }) {
   return (
@@ -43,9 +46,9 @@ function Diff({ a, b }: { a: string; b: string }) {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, name, children }: { label: string; name?: string; children: React.ReactNode }) {
   return (
-    <div>
+    <div data-field={name}>
       <SectionLabel>{label}</SectionLabel>
       <div className="rounded-2xl bg-fill p-3.5 text-[15px] leading-relaxed whitespace-pre-wrap">{children}</div>
     </div>
@@ -64,6 +67,9 @@ export default function Review() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiErr, setAiErr] = useState("");
   const [edit, setEdit] = useState<CopyValue | null>(null);
+  // Findings and suggestions stay hidden from a reviewer until they start the review.
+  const [reviewing, setReviewing] = useState(false);
+  const [draft, setDraft] = useState<Pick<Suggestion, "field" | "from" | "to"> | null>(null);
 
   useEffect(() => {
     fetch("/api/ai-review").then((r) => r.json()).then((d) => setAiEnabled(Boolean(d.enabled))).catch(() => setAiEnabled(false));
@@ -114,6 +120,25 @@ export default function Review() {
   const flagText = cur.flags.map((f, i) => `${i + 1}. ${f.title}: ${f.guidance}`).join("\n");
   const reviewers = reviewersOf(s);
   const canDecide = canReview && (isOpen(s) || s.status === "changes_requested");
+  const showReview = reviewing || !canDecide;
+  const shownFlags = showReview ? v.flags : [];
+  const suggestions = s.suggestions ?? [];
+  const openSuggestions = suggestions.filter((g) => g.status === "open");
+  const canApply = isOwner && s.status !== "approved" && s.status !== "rejected";
+  const fieldOf = (text: string) => (["headline", "body", "disclosures"] as const).find((f) => cur[f].includes(text));
+
+  /** Selecting text in the copy during a review opens a suggestion for that phrase. */
+  function onSelectCopy() {
+    if (!reviewing || v.n !== cur.n) return;
+    const sel = window.getSelection();
+    const text = sel?.toString().trim() ?? "";
+    if (text.length < 2 || !sel?.anchorNode) return;
+    const node = sel.anchorNode instanceof Element ? sel.anchorNode : sel.anchorNode.parentElement;
+    const field = node?.closest("[data-field]")?.getAttribute("data-field") as Suggestion["field"] | null | undefined;
+    if (!field) return;
+    if (!cur[field].includes(text)) return void toast("Select text within one field", { description: diffOn ? "Turn off “Show changes” to suggest an edit." : undefined });
+    setDraft({ field, from: text, to: text });
+  }
 
   return (
     <div>
@@ -125,7 +150,7 @@ export default function Review() {
           <div className="eyebrow mb-2">{s.id} · {PRODUCT_LABEL[s.product]}</div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-[28px] leading-tight font-medium">{s.title}</h1>
-            {canDecide && (
+            {canDecide && (reviewing ? (
               <ReviewButton
                 version={cur.n}
                 highFlags={cur.flags.filter((f) => f.severity === "high").length}
@@ -137,7 +162,9 @@ export default function Review() {
                   else toast("Changes requested", { description: sent ?? "Sent back to marketing with your note." });
                 }}
               />
-            )}
+            ) : (
+              <Button onClick={() => setReviewing(true)}><Play />Start review</Button>
+            ))}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <StatusBadge status={s.status} />
@@ -218,11 +245,11 @@ export default function Review() {
                 </div>
               )}
             </div>
-            <div className="space-y-4">
-              {(v.headline || prev?.headline) && <Field label="Headline / subject">{diffOn ? <Diff a={prev!.headline} b={v.headline} /> : <Marked text={v.headline} flags={v.flags} />}</Field>}
-              <Field label="Body copy">{diffOn ? <Diff a={prev!.body} b={v.body} /> : <Marked text={v.body} flags={v.flags} />}</Field>
-              <Field label="Disclosures">{diffOn ? <Diff a={prev!.disclosures} b={v.disclosures} /> : v.disclosures ? <Marked text={v.disclosures} flags={v.flags} /> : <span className="text-muted-foreground">None provided</span>}</Field>
-              {checklist.length > 0 && (
+            <div className="space-y-4" onMouseUp={onSelectCopy}>
+              {(v.headline || prev?.headline) && <Field label="Headline / subject" name="headline">{diffOn ? <Diff a={prev!.headline} b={v.headline} /> : <Marked text={v.headline} flags={shownFlags} />}</Field>}
+              <Field label="Body copy" name="body">{diffOn ? <Diff a={prev!.body} b={v.body} /> : <Marked text={v.body} flags={shownFlags} />}</Field>
+              <Field label="Disclosures" name="disclosures">{diffOn ? <Diff a={prev!.disclosures} b={v.disclosures} /> : v.disclosures ? <Marked text={v.disclosures} flags={shownFlags} /> : <span className="text-muted-foreground">None provided</span>}</Field>
+              {showReview && checklist.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[13px] text-muted-foreground">Disclosure check:</span>
                   {checklist.map(({ item, state }) => (
@@ -233,6 +260,50 @@ export default function Review() {
               {s.libraryIds.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
                   Uses pre-approved library text: {s.libraryIds.map((l) => <span key={l} className="rounded-full bg-sand px-2 py-0.5 font-mono text-xs text-plum">{l}</span>)}
+                </div>
+              )}
+              {reviewing && v.n === cur.n && !draft && (
+                <p className="flex items-center gap-1.5 text-[13px] text-muted-foreground"><PencilLine className="size-3.5" />Select any text in the copy to suggest a change.</p>
+              )}
+              {draft && (
+                <form
+                  className="rounded-xl border border-tone-blue/50 p-3"
+                  onSubmit={(e) => { e.preventDefault(); store.suggest(s.id, draft); setDraft(null); window.getSelection()?.removeAllRanges(); toast.success("Suggestion added"); }}
+                >
+                  <div className="mb-2 text-[13px] font-medium">Suggest a change</div>
+                  <div className="rounded-md bg-chip-red px-2.5 py-1.5 font-mono text-[13px] text-ink-red">- {draft.from}</div>
+                  <Input className="mt-1.5 font-mono text-[13px]" aria-label="Replacement text" autoFocus value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder="Replacement text (leave empty to remove)" />
+                  <div className="mt-2 flex justify-end gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => setDraft(null)}>Cancel</Button>
+                    <Button size="sm" disabled={draft.to === draft.from}>Add suggestion</Button>
+                  </div>
+                </form>
+              )}
+              {suggestions.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <SectionLabel className="mb-0">Suggested changes</SectionLabel>
+                    {canApply && openSuggestions.length > 1 && (
+                      <Button size="sm" variant="outline" onClick={() => { store.applySuggestions(s.id, openSuggestions.map((g) => g.id)); setVn(null); toast.success(`Applied ${openSuggestions.length} suggestions as v${cur.n + 1}`); }}>Apply all {openSuggestions.length}</Button>
+                    )}
+                  </div>
+                  {suggestions.map((g) => (
+                    <div key={g.id} className={`overflow-hidden rounded-xl border border-border ${g.status === "open" ? "" : "opacity-60"}`}>
+                      <div className="flex flex-wrap items-center gap-x-2 px-3 py-1.5 text-[13px] text-muted-foreground">
+                        <PencilLine className="size-3.5" />
+                        <span><span className="font-medium text-foreground">{userById(g.authorId)?.name}</span> suggested a change to the {g.field} · v{g.version}</span>
+                        {g.status !== "open" && <Pill tone={g.status === "applied" ? "green" : "gray"}>{g.status === "applied" ? "Applied" : "Dismissed"}</Pill>}
+                      </div>
+                      <div className="bg-chip-red px-3 py-1 font-mono text-[13px] text-ink-red">- {g.from}</div>
+                      <div className="bg-chip-green px-3 py-1 font-mono text-[13px] text-ink-green">+ {g.to || "(removed)"}</div>
+                      {g.status === "open" && (canApply || canReview) && (
+                        <div className="flex gap-2 px-3 py-2">
+                          {canApply && <Button size="sm" onClick={() => { store.applySuggestions(s.id, [g.id]); setVn(null); toast.success(`Applied as v${cur.n + 1}`); }}>Apply suggestion</Button>}
+                          <Button size="sm" variant="outline" onClick={() => store.dismissSuggestion(s.id, g.id)}>Dismiss</Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -293,102 +364,19 @@ export default function Review() {
                 ))}
               </ul>
             )}
-            <CommentBox onSend={(t) => store.comment(s.id, t)} flagText={canReview && cur.flags.length ? flagText : ""} flagCount={cur.flags.length} />
+            <CommentBox onSend={(t) => store.comment(s.id, t)} flagText={reviewing && cur.flags.length ? flagText : ""} flagCount={cur.flags.length} />
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle>Audit trail</CardTitle></CardHeader>
-            <CardContent>
-            <ol className="relative space-y-3.5 text-sm before:absolute before:top-2 before:bottom-2 before:left-[4.5px] before:w-px before:bg-border">
-              {history.map((e) => (
-                <li key={e.id} className="relative pl-6">
-                  <span className="absolute top-[7px] left-0 size-2.5 rounded-full bg-plum ring-4 ring-card" />
-                  <div><span className="font-medium">{e.action}</span> <span className="text-muted-foreground">· {userById(e.actorId)?.name} · {fmtDate(e.at)}</span></div>
-                  <div className="text-[13px] text-foreground/75">{e.detail}</div>
-                </li>
-              ))}
-            </ol>
-            </CardContent>
-          </Card>
         </div>
 
         {/* Review side */}
         <div className="space-y-4 lg:col-span-2">
-          {s.status === "approved" && s.decidedAt && (
-            <Card className="border-ink-green/40">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-1.5 text-ink-green"><BadgeCheck className="size-5" />Approved for use</CardTitle>
-                <CardAction><span className="rounded-lg border-2 border-ink-green px-2.5 py-0.5 text-[13px] font-semibold tracking-wide text-ink-green uppercase">Approved</span></CardAction>
-                <CardDescription>The record an examiner would ask for, kept with the asset.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                  <div><dt className="text-xs text-muted-foreground">Approval code</dt><dd className="font-mono font-medium">{s.id}-V{cur.n}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Version</dt><dd className="font-medium">v{cur.n} of {s.versions.length}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Approved by</dt><dd className="font-medium">{approver?.name ?? "Unknown"}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Date</dt><dd className="font-medium">{fmtDate(s.decidedAt)}</dd></div>
-                  <div className="col-span-2"><dt className="text-xs text-muted-foreground">Re-review due</dt><dd className="font-medium">{validUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd></div>
-                </dl>
-                <div>
-                  <SectionLabel>Disclosure wording in force at approval</SectionLabel>
-                  <div className="max-h-32 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {!!s.replies?.length && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-1.5"><Send className="size-4" />Reply to sender</CardTitle>
-                <CardDescription>Sent automatically with each decision. Sending is simulated in this demo.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {[...s.replies].reverse().map((r) => (
-                  <div key={r.at + r.decision} className="rounded-2xl border border-border p-3">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
-                      <Pill tone={r.decision === "approved" ? "green" : r.decision === "rejected" ? "red" : "orange"}>{r.decision === "approved" ? "Approved" : r.decision === "rejected" ? "Rejected" : "Changes requested"}</Pill>
-                      <span>To {r.toName} ({r.to}) · {fmtDate(r.at)}</span>
-                    </div>
-                    <div className="mt-2 text-sm font-medium">{r.subject}</div>
-                    <div className="mt-1.5 max-h-56 overflow-y-auto rounded-xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{r.body}</div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
-          {s.source?.body && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-1.5"><Mail className="size-4" />Original email</CardTitle>
-                <CardDescription>{s.source.fromName} · {s.source.from}{s.source.receivedAt && <> · {fmtDate(s.source.receivedAt)}</>}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="text-sm font-medium">{s.source.subject}</div>
-                <div className="max-h-56 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{s.source.body}</div>
-                {!!s.source.notes?.length && (
-                  <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-orange">{s.source.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {match && (
-            <div className="rounded-3xl border border-border bg-sand p-6 text-sm">
-              <div className="eyebrow mb-1 text-xs!">Precedent</div>
-              <div className="text-base font-medium text-plum">Similar to an approved asset</div>
-              <p className="mt-1 leading-relaxed text-foreground/85">
-                {Math.round(match.score * 100)}% copy overlap with{" "}
-                <Link href={`/review/${match.id}`} className="font-mono font-medium text-plum underline">{match.id}</Link>, approved earlier for the same product. Check the differences instead of reviewing from scratch.
-              </p>
-            </div>
-          )}
-
+          {showReview ? (
+            <>
           <Card>
             <CardHeader>
-              <CardTitle>Pre-screen · v{v.n}</CardTitle>
+              <CardTitle>Findings · v{v.n}</CardTitle>
               <CardAction className="text-[13px] text-muted-foreground">{v.flags.length} flag{v.flags.length === 1 ? "" : "s"}</CardAction>
               {resolved.length > 0 && (
                 <CardDescription className="text-ink-green">{resolved.length} issue{resolved.length > 1 ? "s" : ""} from v{prev!.n} resolved: {resolved.map((f) => f.title).join("; ")}</CardDescription>
@@ -398,7 +386,15 @@ export default function Review() {
               {v.flags.map((f, i) => (
                 <div key={f.ruleId}>
                   {prevIds && !prevIds.has(f.ruleId) && <div className="mb-1 px-1 text-[11px] font-medium tracking-wide text-ink-red uppercase">New in this version</div>}
-                  <FlagCard flag={f} n={i + 1} />
+                  <FlagCard
+                    flag={f}
+                    n={i + 1}
+                    actions={reviewing && v.n === cur.n && f.fix && f.match && fieldOf(f.match) && !openSuggestions.some((g) => g.from === f.match) ? (
+                      <Button size="sm" variant="outline" onClick={() => { store.suggest(s.id, { field: fieldOf(f.match!)!, from: f.match!, to: f.fix!.replace, ruleId: f.ruleId }); toast.success("Suggestion added"); }}>
+                        <PencilLine />Suggest: {f.fix.label}
+                      </Button>
+                    ) : undefined}
+                  />
                 </div>
               ))}
               {!v.flags.length && <div className="flex items-center gap-2 rounded-2xl bg-chip-green p-3.5 text-sm font-medium text-ink-green"><CircleCheck className="size-5" />No rule-based issues found.</div>}
@@ -432,9 +428,107 @@ export default function Review() {
             </CardContent>
             )}
           </Card>
+            </>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>Review not started</CardTitle>
+                <CardDescription>Read the copy first. Starting the review shows the automated findings and lets you suggest changes to the wording.</CardDescription>
+              </CardHeader>
+              <CardContent><Button onClick={() => setReviewing(true)}><Play />Start review</Button></CardContent>
+            </Card>
+          )}
+
+          {match && (
+            <div className="rounded-3xl border border-border bg-sand p-6 text-sm">
+              <div className="eyebrow mb-1 text-xs!">Precedent</div>
+              <div className="text-base font-medium text-plum">Similar to an approved asset</div>
+              <p className="mt-1 leading-relaxed text-foreground/85">
+                {Math.round(match.score * 100)}% copy overlap with{" "}
+                <Link href={`/review/${match.id}`} className="font-mono font-medium text-plum underline">{match.id}</Link>, approved earlier for the same product. Check the differences instead of reviewing from scratch.
+              </p>
+            </div>
+          )}
+
+          {s.status === "approved" && s.decidedAt && (
+            <Card className="border-ink-green/40">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-1.5 text-ink-green"><BadgeCheck className="size-5" />Approved for use</CardTitle>
+                <CardAction><span className="rounded-lg border-2 border-ink-green px-2.5 py-0.5 text-[13px] font-semibold tracking-wide text-ink-green uppercase">Approved</span></CardAction>
+                <CardDescription>The record an examiner would ask for, kept with the asset.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                  <div><dt className="text-xs text-muted-foreground">Approval code</dt><dd className="font-mono font-medium">{s.id}-V{cur.n}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Version</dt><dd className="font-medium">v{cur.n} of {s.versions.length}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Approved by</dt><dd className="font-medium">{approver?.name ?? "Unknown"}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Date</dt><dd className="font-medium">{fmtDate(s.decidedAt)}</dd></div>
+                  <div className="col-span-2"><dt className="text-xs text-muted-foreground">Re-review due</dt><dd className="font-medium">{validUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd></div>
+                </dl>
+                <div>
+                  <SectionLabel>Disclosure wording in force at approval</SectionLabel>
+                  <div className="max-h-32 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
         </div>
       </div>
+
+      {/* Reference material, closed until needed */}
+      <div className="mt-4 space-y-2">
+        {!!s.replies?.length && (
+          <Fold icon={<Send className="size-4" />} title="Reply to sender" meta={`${s.replies.length} sent · simulated`}>
+                {[...s.replies].reverse().map((r) => (
+                  <div key={r.at + r.decision} className="rounded-2xl border border-border p-3">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+                      <Pill tone={r.decision === "approved" ? "green" : r.decision === "rejected" ? "red" : "orange"}>{r.decision === "approved" ? "Approved" : r.decision === "rejected" ? "Rejected" : "Changes requested"}</Pill>
+                      <span>To {r.toName} ({r.to}) · {fmtDate(r.at)}</span>
+                    </div>
+                    <div className="mt-2 text-sm font-medium">{r.subject}</div>
+                    <div className="mt-1.5 max-h-56 overflow-y-auto rounded-xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{r.body}</div>
+                  </div>
+                ))}
+                        </Fold>
+        )}
+        {s.source?.body && (
+          <Fold icon={<Mail className="size-4" />} title="Original email" meta={`${s.source.fromName} · ${s.source.from}`}>
+                <div className="text-sm font-medium">{s.source.subject}</div>
+                <div className="max-h-56 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{s.source.body}</div>
+                {!!s.source.notes?.length && (
+                  <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-orange">{s.source.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+                )}
+                        </Fold>
+        )}
+        <Fold icon={<History className="size-4" />} title="Audit trail" meta={`${history.length} events`}>
+            <ol className="relative space-y-3.5 text-sm before:absolute before:top-2 before:bottom-2 before:left-[4.5px] before:w-px before:bg-border">
+              {history.map((e) => (
+                <li key={e.id} className="relative pl-6">
+                  <span className="absolute top-[7px] left-0 size-2.5 rounded-full bg-plum ring-4 ring-card" />
+                  <div><span className="font-medium">{e.action}</span> <span className="text-muted-foreground">· {userById(e.actorId)?.name} · {fmtDate(e.at)}</span></div>
+                  <div className="text-[13px] text-foreground/75">{e.detail}</div>
+                </li>
+              ))}
+            </ol>
+                    </Fold>
+      </div>
     </div>
+  );
+}
+
+/** A section that stays closed until the reader opens it. */
+function Fold({ icon, title, meta, children }: { icon: React.ReactNode; title: string; meta?: string; children: React.ReactNode }) {
+  return (
+    <details className="group rounded-xl border border-border bg-card">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium">
+        {icon}
+        {title}
+        {meta && <span className="truncate font-normal text-muted-foreground">{meta}</span>}
+        <ChevronDown className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="space-y-3 border-t border-border p-4">{children}</div>
+    </details>
   );
 }
 
@@ -452,7 +546,7 @@ const DECISIONS = [
 ] as const;
 type Decision = (typeof DECISIONS)[number]["id"];
 
-/** "Review" button at the top of the page: pick an outcome, add a summary, submit. */
+/** "Finish review" button, shown once a review is started: pick an outcome, add a summary, submit. */
 function ReviewButton({ version, highFlags, onSubmit }: { version: number; highFlags: number; onSubmit: (d: Decision, note: string) => void }) {
   const [open, setOpen] = useState(false);
   const [decision, setDecision] = useState<Decision>("approved");
@@ -460,7 +554,7 @@ function ReviewButton({ version, highFlags, onSubmit }: { version: number; highF
   const needsNote = decision !== "approved" && !note.trim();
   return (
     <>
-      <Button onClick={() => setOpen(true)}><CircleCheck />Review v{version}<ChevronDown /></Button>
+      <Button onClick={() => setOpen(true)}><CircleCheck />Finish review<ChevronDown /></Button>
       <AlertDialog open={open} onOpenChange={setOpen}>
         <AlertDialogContent className="sm:max-w-lg">
           <AlertDialogHeader className="text-left sm:text-left">

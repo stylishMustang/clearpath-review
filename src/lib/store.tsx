@@ -18,7 +18,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { riskTier, routeTo, screen, setCustomRules, similarity, SLA_HOURS } from "./rules";
 import { INBOX, parseEmail, type InboxEmail } from "./inbox";
 import { buildSeed, emailOf, USERS, type SeedData } from "./seed";
-import type { AIResult, Channel, CustomRule, EmailReply, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
+import type { AIResult, Channel, CustomRule, EmailReply, EmailSource, Product, RiskTier, Submission, Suggestion, User, Version } from "./types";
 
 // Bump when the stored shape changes so old browser data is replaced by a fresh seed.
 const KEY = "clearpath-review-v5";
@@ -48,6 +48,11 @@ interface Store extends SeedData {
   /** Turn an incoming email into a screened, routed submission with no manual step. */
   ingestEmail: (e: InboxEmail) => string;
   resubmit: (id: string, v: Pick<Version, "headline" | "body" | "disclosures" | "landingUrl"> & { libraryIds: string[] }) => void;
+  /** Propose a wording change on the current version. */
+  suggest: (id: string, s: Pick<Suggestion, "field" | "from" | "to" | "ruleId">) => void;
+  /** Apply open suggestions as one new version, which is screened again. */
+  applySuggestions: (id: string, suggestionIds: string[]) => void;
+  dismissSuggestion: (id: string, suggestionId: string) => void;
   claim: (id: string, assigneeId?: string) => void;
   /** Add or remove a reviewer. The first reviewer is the primary owner; at least one always remains. */
   toggleReviewer: (id: string, userId: string) => void;
@@ -85,6 +90,11 @@ function draftReply(s: Submission, decision: EmailReply["decision"], note: strin
   if (decision !== "approved" && v.flags.length) {
     lines.push("", "Issues found:");
     v.flags.forEach((f, i) => lines.push(`${i + 1}. ${f.title}${f.match ? ` (“${f.match}”)` : ""}. ${f.guidance}`));
+  }
+  const open = (s.suggestions ?? []).filter((g) => g.status === "open");
+  if (decision === "changes_requested" && open.length) {
+    lines.push("", "Suggested wording:");
+    open.forEach((g) => lines.push(g.to ? `- Replace “${g.from}” with “${g.to}”` : `- Remove “${g.from}”`));
   }
   if (decision === "changes_requested") lines.push("", "Reply to this email with the revised copy and it will be reviewed as the next version.");
   lines.push("", reviewer.name, `${reviewer.title}, ClearPath Financial`);
@@ -279,6 +289,45 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           s.decidedAt = undefined;
           log("system", id, "Pre-screen", `${flags.length} flag(s) on v${s.versions.length}`);
           log(user.id, id, `Resubmitted v${s.versions.length}`, s.title);
+        }),
+      suggest: (id, sg) =>
+        mutate((d, log) => {
+          const s = d.submissions.find((x) => x.id === id);
+          if (!s || !sg.from || sg.from === sg.to) return;
+          const at = new Date().toISOString();
+          s.suggestions = [...(s.suggestions ?? []), { ...sg, id: `${id}-s${Date.now()}`, authorId: user.id, at, version: s.versions.length, status: "open" }];
+          log(user.id, id, "Suggested a change", sg.to ? `“${sg.from}” → “${sg.to}”` : `Remove “${sg.from}”`);
+        }),
+      applySuggestions: (id, ids) =>
+        mutate((d, log) => {
+          const s = d.submissions.find((x) => x.id === id);
+          if (!s) return;
+          const cur = latest(s);
+          const next = { headline: cur.headline, body: cur.body, disclosures: cur.disclosures, landingUrl: cur.landingUrl };
+          const done: string[] = [];
+          for (const sg of s.suggestions ?? []) {
+            if (!ids.includes(sg.id) || sg.status !== "open") continue;
+            const at = next[sg.field].indexOf(sg.from);
+            if (at < 0) continue; // the text has changed since the suggestion was made
+            next[sg.field] = (next[sg.field].slice(0, at) + sg.to + next[sg.field].slice(at + sg.from.length)).replace(/[ \t]{2,}/g, " ").trim();
+            sg.status = "applied";
+            done.push(sg.to ? `“${sg.from}” → “${sg.to}”` : `removed “${sg.from}”`);
+          }
+          if (!done.length) return;
+          const at = new Date().toISOString();
+          const flags = screen({ ...next, product: s.product, channel: s.channel });
+          s.versions.push({ n: s.versions.length + 1, ...next, submittedAt: at, flags });
+          if (s.status === "changes_requested") s.status = s.assigneeId ? "in_review" : "submitted";
+          log(user.id, id, `Applied ${done.length} suggestion${done.length > 1 ? "s" : ""} as v${s.versions.length}`, done.join("; "));
+          log("system", id, "Pre-screen", `${flags.length} flag(s) on v${s.versions.length}`);
+        }),
+      dismissSuggestion: (id, sid) =>
+        mutate((d, log) => {
+          const s = d.submissions.find((x) => x.id === id);
+          const sg = s?.suggestions?.find((x) => x.id === sid);
+          if (!s || !sg || sg.status !== "open") return;
+          sg.status = "dismissed";
+          log(user.id, id, "Dismissed a suggestion", `“${sg.from}” → “${sg.to}”`);
         }),
       // Replace the primary reviewer. The UI now uses toggleReviewer; kept for single-owner handover.
       claim: (id, assigneeId) =>

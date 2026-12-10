@@ -68,6 +68,22 @@ export interface Version {
   ai?: AIResult;
 }
 
+/** A reviewer's proposed wording change, like a suggested change on a pull request. */
+export interface Suggestion {
+  id: string;
+  authorId: string;
+  at: string;
+  /** Version the suggestion was written against. */
+  version: number;
+  field: "headline" | "body" | "disclosures";
+  /** Exact text to replace, and what to replace it with (empty removes it). */
+  from: string;
+  to: string;
+  /** Rule that proposed the wording, when the reviewer accepted a rule's fix. */
+  ruleId?: string;
+  status: "open" | "applied" | "dismissed";
+}
+
 export interface Comment {
   id: string;
   authorId: string;
@@ -96,6 +112,8 @@ export interface Submission {
   /** Set when the submission was created from an email in the shared inbox. */
   source?: EmailSource;
   /** Replies to the original sender, one per decision. Sending is simulated in the demo. */
+  /** Wording changes proposed by reviewers. The submitter applies them; reviewers never edit copy directly. */
+  suggestions?: Suggestion[];
   /** Additional reviewers beyond the primary assignee. */
   coReviewers?: string[];
   replies?: EmailReply[];

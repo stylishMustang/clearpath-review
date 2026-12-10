@@ -96,7 +96,7 @@ export function Marked({ text, flags }: { text: string; flags: Flag[] }) {
     out.push(
       <mark key={n} title={f.title} className={cn("rounded-[5px] px-0.5 text-inherit underline decoration-2 underline-offset-[3px]", MARK[f.severity])}>
         {f.match}
-        <sup className={cn("ml-0.5 inline-flex size-4 items-center justify-center rounded-full align-super text-[10px] leading-none font-bold text-white no-underline", SEV[f.severity].chip)}>{n}</sup>
+        <sup className={cn("ml-0.5 inline-flex size-4 select-none items-center justify-center rounded-full align-super text-[10px] leading-none font-bold text-white no-underline", SEV[f.severity].chip)}>{n}</sup>
       </mark>,
     );
     pos = at + f.match!.length;

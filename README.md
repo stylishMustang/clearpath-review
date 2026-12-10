@@ -11,13 +11,14 @@ Take-home project. The product reasoning, assumptions, metrics and roadmap are i
 The demo opens on the review queue. Use the user menu at the bottom of the sidebar ("Viewing as") to switch between a marketer, a reviewer and the compliance lead. "Reset demo data" in the same menu restores the starting state.
 
 1. **Review queue.** Every item arrived by email. Click "View original email" on a row to read the message and see how it was classified. Click the refresh icon in the toolbar to check for new email: a risky affiliate listing arrives, then a routine internal request.
-2. **Open CP-1036** (WalletWise partner email blast). Each finding is numbered and pinned to the exact phrase in the copy. The disclosure check shows what is missing.
-3. **Discussion.** Click "Insert the 5 flags as feedback" to drop the findings into a comment, type `@` to tag a colleague, and post.
-4. **Reviewers.** Use the "Reviewers" button to add a second reviewer.
-5. **Review.** Click "Review v1" next to the title, choose Request changes, add a summary and submit. A reply to the original sender is drafted and shown on the page.
-6. **Resubmit.** Switch to Diego Alvarez, open CP-1036, edit the copy (one-click fixes and library inserts are in the editor) and resubmit. The reviewer now sees a word-level diff and which flags were resolved.
-7. **Open the item from DealHarbor** in the queue. The email contains a hidden instruction aimed at an automated reviewer. It is flagged as high severity and never acted on.
-8. **Audit log & rules.** The log exports to CSV. On the Rules tab, add a phrase rule, then start a New submission containing that phrase to see it fire.
+2. **Open CP-1042** (Q1 debt consolidation, Meta carousel). You see the copy on its own first. Click "Start review": the findings appear beside the copy, each numbered and pinned to the exact phrase, and the disclosure check shows what is missing.
+3. **Suggest changes.** Click "Suggest" on a finding that has a rewrite, or select any text in the copy and type a replacement. Suggestions show as red/green changes under the copy.
+4. **Discussion.** Click "Insert the flags as feedback" to drop the findings into a comment, type `@` to tag a colleague, and post.
+5. **Reviewers.** Use the "Reviewers" button to add a second reviewer.
+6. **Finish review.** Click "Finish review" next to the title, choose Request changes, add a summary and submit. A reply to the original sender is drafted, including the suggested wording; open "Reply to sender" at the bottom of the page to read it.
+7. **Apply or resubmit.** Switch to Priya Shah and open CP-1042. "Apply all" accepts the suggestions as version 2, which is screened again; "Edit copy" lets her rewrite freely (one-click fixes and library inserts are in the editor). The reviewer then sees a word-level diff and which flags were resolved.
+8. **Open the item from DealHarbor** in the queue. The email contains a hidden instruction aimed at an automated reviewer. It is flagged as high severity and never acted on.
+9. **Audit log & rules.** The log exports to CSV. On the Rules tab, add a phrase rule, then start a New submission containing that phrase to see it fire.
 
 CP-1032 (in the Decided tab) shows a completed two-version review with its approval record.
 
@@ -42,7 +43,7 @@ src/lib/inbox.ts      sample emails, email parser, detector for text aimed at au
 src/lib/seed.ts       demo users, approved library and seeded items
 src/lib/store.tsx     state: intake, assignment, decisions, replies, notifications, audit log
 src/app/queue         review queue (home)
-src/app/review/[id]   review page: copy, findings, discussion, reviewers, decision
+src/app/review/[id]   review page: copy, findings, suggested changes, discussion, decision
 src/app/submit        new submission form with live pre-screen
 src/app/library       approved disclosures
 src/app/audit         audit log and rules

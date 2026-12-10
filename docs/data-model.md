@@ -18,6 +18,7 @@ One item in the queue.
 | `status` | `submitted`, `in_review`, `changes_requested`, `approved` or `rejected` |
 | `versions` | Every version of the copy, oldest first |
 | `comments` | The discussion |
+| `suggestions` | Wording changes proposed by reviewers: field, text to replace, replacement, and whether it is open, applied or dismissed |
 | `libraryIds` | Approved library entries the submitter inserted |
 | `source` | The original email, when the item came from one |
 | `replies` | Emails drafted to the original sender, one per decision |
