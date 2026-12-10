@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AtSign, BadgeCheck, Bell, ChevronLeft, CircleCheck, Mail, Send, Sparkles, UserRoundPen, Zap } from "lucide-react";
+import { AtSign, BadgeCheck, Bell, ChevronDown, ChevronLeft, CircleCheck, ListPlus, Mail, Send, Sparkles, UserRoundPen } from "lucide-react";
 import { toast } from "sonner";
 import { CopyEditor, type CopyValue } from "@/components/CopyEditor";
 import { disclosureStates, FlagCard, fmtDate, Marked, Pill, SectionLabel, SlaChip, StatusBadge, TierBadge, UserAvatar } from "@/components/bits";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { wordDiff } from "@/lib/rules";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { USERS, userById } from "@/lib/seed";
-import { dueAt, fastTrack, isOpen, latest, precedent, tierOf, useStore } from "@/lib/store";
+import { dueAt, isOpen, latest, precedent, tierOf, useStore } from "@/lib/store";
 import { CHANNEL_LABEL, PRODUCT_LABEL, type AIResult } from "@/lib/types";
 
 function Diff({ a, b }: { a: string; b: string }) {
@@ -53,7 +53,6 @@ export default function Review() {
 
   const [vn, setVn] = useState<number | null>(null);
   const [showDiff, setShowDiff] = useState(true);
-  const [note, setNote] = useState("");
   const [aiEnabled, setAiEnabled] = useState<boolean | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiErr, setAiErr] = useState("");
@@ -105,12 +104,27 @@ export default function Review() {
     }
   }
 
-  const flagNote = () =>
-    setNote((n) => (n ? n + "\n" : "") + cur.flags.map((f, i) => `${i + 1}. ${f.title}: ${f.guidance}`).join("\n"));
+  const flagText = cur.flags.map((f, i) => `${i + 1}. ${f.title}: ${f.guidance}`).join("\n");
+  const canDecide = canReview && (isOpen(s) || s.status === "changes_requested");
 
   return (
     <div>
-      <Link href="/queue" className="mb-4 -ml-1.5 inline-flex items-center text-[15px] font-medium text-plum hover:opacity-70"><ChevronLeft className="size-5" />Review queue</Link>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <Link href="/queue" className="-ml-1.5 inline-flex items-center text-[15px] font-medium text-plum hover:opacity-70"><ChevronLeft className="size-5" />Review queue</Link>
+        {canDecide && (
+          <ReviewButton
+            version={cur.n}
+            highFlags={cur.flags.filter((f) => f.severity === "high").length}
+            onSubmit={(decision, note) => {
+              store.decide([s.id], decision, note || undefined);
+              const sent = s.source ? `Reply sent to ${s.source.fromName}.` : undefined;
+              if (decision === "approved") toast.success(`Approved ${s.id} v${cur.n}`, { description: sent });
+              else if (decision === "rejected") toast.error(`Rejected ${s.id}`, { description: sent });
+              else toast("Changes requested", { description: sent ?? "Sent back to marketing with your note." });
+            }}
+          />
+        )}
+      </div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <div className="eyebrow mb-2">{s.id} · {PRODUCT_LABEL[s.product]}</div>
@@ -253,7 +267,7 @@ export default function Review() {
                 ))}
               </ul>
             )}
-            <CommentBox onSend={(t) => store.comment(s.id, t)} />
+            <CommentBox onSend={(t) => store.comment(s.id, t)} flagText={canReview && cur.flags.length ? flagText : ""} flagCount={cur.flags.length} />
             </CardContent>
           </Card>
 
@@ -275,29 +289,6 @@ export default function Review() {
 
         {/* Review side */}
         <div className="space-y-4 lg:col-span-2">
-          {canReview && (isOpen(s) || s.status === "changes_requested") && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Decision</CardTitle>
-                {fastTrack(s) && <CardDescription className="flex items-center gap-1 font-medium text-ink-green"><Zap className="size-3.5" />Fast-track: zero flags and low inherent risk.</CardDescription>}
-              </CardHeader>
-              <CardContent>
-              <Textarea className="min-h-24" aria-label="Note to the marketer" placeholder="Note to the marketer (required for changes or rejection)" value={note} onChange={(e) => setNote(e.target.value)} />
-              {cur.flags.length > 0 && (
-                <Button variant="link" size="sm" className="mt-1 h-auto p-0" onClick={flagNote}>Insert the {cur.flags.length} flag{cur.flags.length > 1 ? "s" : ""} as feedback</Button>
-              )}
-              <div className="mt-4 grid gap-2">
-                <Button size="lg" onClick={() => { store.decide([s.id], "approved", note || undefined); setNote(""); toast.success(`Approved ${s.id} v${cur.n}`, { description: s.source ? `Reply sent to ${s.source.fromName}` : undefined }); }}>Approve v{cur.n}</Button>
-                <div className="grid grid-cols-2 gap-2">
-                  <Button variant="outline" size="lg" disabled={!note.trim()} onClick={() => { store.decide([s.id], "changes_requested", note); setNote(""); toast("Changes requested", { description: s.source ? `Reply sent to ${s.source.fromName} with your note and the issues.` : "Sent back to marketing with your note." }); }}>Request changes</Button>
-                  <Button variant="destructive" size="lg" disabled={!note.trim()} onClick={() => { store.decide([s.id], "rejected", note); setNote(""); toast.error(`Rejected ${s.id}`, { description: s.source ? `Reply sent to ${s.source.fromName}` : undefined }); }}>Reject</Button>
-                </div>
-              </div>
-              {cur.flags.some((f) => f.severity === "high") && <p className="mt-3 text-xs leading-snug text-muted-foreground">This version still has high-severity flags. Approving records your override in the audit trail.</p>}
-              </CardContent>
-            </Card>
-          )}
-
           {s.status === "approved" && s.decidedAt && (
             <Card className="border-ink-green/40">
               <CardHeader>
@@ -428,22 +419,78 @@ function Mentions({ text }: { text: string }) {
   return <>{parts.map((p, i) => (names.includes(p) ? <span key={i} className="rounded bg-chip-blue px-1 font-medium text-ink-blue">{p}</span> : p))}</>;
 }
 
+const DECISIONS = [
+  { id: "approved", label: "Approve", hint: "Approve this version for use. The sender is told and an approval record is created." },
+  { id: "changes_requested", label: "Request changes", hint: "Send it back with feedback that must be addressed before approval." },
+  { id: "rejected", label: "Reject", hint: "This asset cannot run. Closes the item." },
+] as const;
+type Decision = (typeof DECISIONS)[number]["id"];
+
+/** "Review" button at the top of the page: pick an outcome, add a summary, submit. */
+function ReviewButton({ version, highFlags, onSubmit }: { version: number; highFlags: number; onSubmit: (d: Decision, note: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [decision, setDecision] = useState<Decision>("approved");
+  const [note, setNote] = useState("");
+  const needsNote = decision !== "approved" && !note.trim();
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}><CircleCheck />Review v{version}<ChevronDown /></Button>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent className="sm:max-w-lg">
+          <AlertDialogHeader className="text-left sm:text-left">
+            <AlertDialogTitle>Finish your review</AlertDialogTitle>
+            <AlertDialogDescription>Applies to version {version}. Line-by-line feedback belongs in the discussion.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <Textarea className="min-h-24" aria-label="Review summary" placeholder="Leave a summary (required to request changes or reject)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <div role="radiogroup" aria-label="Review outcome" className="space-y-1.5">
+            {DECISIONS.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                role="radio"
+                aria-checked={decision === d.id}
+                onClick={() => setDecision(d.id)}
+                className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border p-3 text-left transition-colors ${decision === d.id ? "border-plum bg-fill" : "border-border hover:bg-fill"}`}
+              >
+                <span className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border-[1.5px] ${decision === d.id ? "border-plum" : "border-input"}`}>
+                  {decision === d.id && <span className="size-2 rounded-full bg-plum" />}
+                </span>
+                <span>
+                  <span className="block text-sm font-medium">{d.label}</span>
+                  <span className="block text-[13px] text-muted-foreground">{d.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          {decision === "approved" && highFlags > 0 && (
+            <p className="rounded-xl bg-chip-orange p-3 text-[13px] text-ink-orange">This version still has {highFlags} high-severity flag{highFlags > 1 ? "s" : ""}. Approving records your override in the audit trail.</p>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel variant="outline">Cancel</AlertDialogCancel>
+            <Button
+              disabled={needsNote}
+              variant={decision === "rejected" ? "destructive" : "default"}
+              onClick={() => { onSubmit(decision, note.trim()); setOpen(false); setNote(""); setDecision("approved"); }}
+            >
+              Submit review
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
 /** Comment field. Typing @ opens a list of people; tagged people are notified by email. */
-function CommentBox({ onSend }: { onSend: (t: string) => void }) {
+function CommentBox({ onSend, flagText, flagCount }: { onSend: (t: string) => void; flagText: string; flagCount: number }) {
   const [t, setT] = useState("");
   const m = t.match(/@([\w ]*)$/);
   const options = m ? USERS.filter((u) => u.name.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, 6) : [];
   const pick = (name: string) => setT(t.replace(/@([\w ]*)$/, `@${name} `));
   const tagged = USERS.filter((u) => t.includes(`@${u.name}`));
+  const send = () => { if (t.trim()) { onSend(t.trim()); setT(""); } };
   return (
-    <form
-      className="relative mt-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (options.length) return pick(options[0].name);
-        if (t.trim()) { onSend(t.trim()); setT(""); }
-      }}
-    >
+    <form className="relative mt-4" onSubmit={(e) => { e.preventDefault(); send(); }}>
       {options.length > 0 && (
         <ul className="absolute bottom-full left-0 z-10 mb-1 w-72 overflow-hidden rounded-xl border border-border bg-popover py-1 shadow-[0_12px_32px_-8px_rgb(10_20_55/0.22)]" role="listbox" aria-label="People to tag">
           {options.map((u, i) => (
@@ -457,10 +504,25 @@ function CommentBox({ onSend }: { onSend: (t: string) => void }) {
           ))}
         </ul>
       )}
-      <div className="flex gap-2">
-        <Button type="button" variant="outline" size="icon" className="size-10" aria-label="Tag someone" onClick={() => setT(`${t}${t && !t.endsWith(" ") ? " " : ""}@`)}><AtSign /></Button>
-        <Input placeholder="Add a comment. Type @ to tag someone" aria-label="Add a comment" value={t} onChange={(e) => setT(e.target.value)} />
-        <Button size="icon" className="size-10" disabled={!t.trim()} aria-label="Send comment"><Send /></Button>
+      <Textarea
+        className="min-h-20"
+        placeholder="Add a comment. Type @ to tag someone"
+        aria-label="Add a comment"
+        value={t}
+        onChange={(e) => setT(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && options.length) { e.preventDefault(); pick(options[0].name); }
+          else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); }
+        }}
+      />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => setT(`${t}${t && !/\s$/.test(t) ? " " : ""}@`)}><AtSign />Tag someone</Button>
+        {flagText && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setT(`${t}${t ? "\n" : ""}${flagText}`)}>
+            <ListPlus />Insert the {flagCount} flag{flagCount > 1 ? "s" : ""} as feedback
+          </Button>
+        )}
+        <Button size="sm" className="ml-auto" disabled={!t.trim()}><Send />Comment</Button>
       </div>
       {tagged.length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">{tagged.map((u) => u.name).join(", ")} will be notified by email.</p>}
     </form>
