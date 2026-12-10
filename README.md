@@ -17,7 +17,7 @@ Take-home project. Product reasoning, assumptions, metrics and roadmap are in [P
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind, with shadcn/ui components (Radix) themed to an iOS-style look
+- Next.js (App Router) + TypeScript + Tailwind, with shadcn/ui components (Radix) themed in a warm plum-and-bone editorial style modelled on Red Oak, a marketing-compliance vendor (Outfit typeface)
 - State: React context persisted to `localStorage`, seeded with demo data (no backend needed)
 - Rules engine: `src/lib/rules.ts`, 18 explainable checks, each citing its regulation
 - Email intake: `src/lib/inbox.ts` (sample mailbox and rule-based parser) and `src/app/api/email-extract/route.ts` (optional Claude extraction). Email is treated as untrusted data.

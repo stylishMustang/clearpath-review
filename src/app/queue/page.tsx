@@ -51,7 +51,7 @@ export default function Queue() {
 
   return (
     <div>
-      <PageHeader title="Review queue" sub="Sorted by SLA. High-risk items route to counsel; clean low-risk items can be approved in bulk.">
+      <PageHeader eyebrow="Advertising review" title="Review queue" sub="Sorted by SLA. High-risk items route to counsel; clean low-risk items can be approved in bulk.">
         <Button asChild><Link href="/submit">New submission</Link></Button>
       </PageHeader>
 
@@ -81,17 +81,17 @@ export default function Queue() {
         </Select>
         <div className="relative w-full sm:w-60">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input className="h-9 rounded-full bg-fill-strong pl-9" placeholder="Search ID, title, partner" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input className="h-10 pl-9" placeholder="Search ID, title, partner" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
 
       {showBulk && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-ios-green/12 px-4 py-2.5">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-chip-green px-4 py-2.5">
           <Zap className="size-4 text-ink-green" />
           <span className="flex-1 text-sm text-ink-green">
             <b>{ftRows.length} fast-track {ftRows.length === 1 ? "item" : "items"}</b> with zero flags and low risk.
           </span>
-          <Button variant="outline" size="sm" className="bg-white/70 hover:bg-white" onClick={() => setPicked(ftRows.map((s) => s.id))}>Select all {ftRows.length}</Button>
+          <Button variant="outline" size="sm" onClick={() => setPicked(ftRows.map((s) => s.id))}>Select all {ftRows.length}</Button>
           <Button
             size="sm"
             disabled={!pickedFT.length}
@@ -139,7 +139,7 @@ export default function Queue() {
                     )}
                   </TableCell>
                   <TableCell className="max-w-[340px] min-w-[240px]">
-                    <Link href={`/review/${s.id}`} className="text-[15px] font-medium hover:text-ink-blue">{s.title}</Link>
+                    <Link href={`/review/${s.id}`} className="text-[15px] font-medium hover:underline">{s.title}</Link>
                     <div className="mt-0.5 text-xs text-muted-foreground">
                       <span className="font-mono">{s.id}</span> · v{v.n} · {userById(s.submitterId)?.name}
                       {s.affiliate && <> · partner: {s.affiliate}</>}
@@ -148,7 +148,7 @@ export default function Queue() {
                   <TableCell className="whitespace-nowrap">{PRODUCT_LABEL[s.product]}<div className="text-xs text-muted-foreground">{CHANNEL_LABEL[s.channel]}</div></TableCell>
                   <TableCell>
                     <TierBadge tier={tierOf(s)} />
-                    {ft && <div className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-ink-green"><Zap className="size-3" />Fast-track</div>}
+                    {ft && <div className="mt-1 flex items-center gap-1 text-[11px] font-medium text-ink-green"><Zap className="size-3" />Fast-track</div>}
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">{v.flags.length}{hi > 0 && <span className="ml-1 text-xs text-ink-red">({hi} high)</span>}</TableCell>
                   <TableCell><StatusBadge status={s.status} /></TableCell>

@@ -45,37 +45,30 @@ const ROLE_LABEL = { marketer: "Marketing", reviewer: "Compliance", lead: "Compl
 
 function Brand() {
   return (
-    <Link href="/" className="flex items-center gap-2.5">
-      <span className="flex size-8 items-center justify-center rounded-[10px] bg-linear-to-b from-[#3d9bff] to-[#0064d1] text-white shadow-[0_1px_2px_rgb(0_0_0/0.2)]">
-        <ShieldCheck className="size-[18px]" strokeWidth={2.25} />
+    <Link href="/" className="flex shrink-0 items-center gap-2">
+      <span className="flex size-8 items-center justify-center rounded-lg bg-plum text-bone">
+        <ShieldCheck className="size-[18px]" strokeWidth={2} />
       </span>
-      <span className="text-[17px] font-semibold tracking-tight">ClearPath Review</span>
+      <span className="text-[17px] font-semibold tracking-[0.04em] uppercase">ClearPath</span>
     </Link>
   );
 }
 
-function UserMenu({ compact, onReset }: { compact?: boolean; onReset: () => void }) {
+function UserMenu({ onReset }: { onReset: () => void }) {
   const { user, setUser } = useStore();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        {compact ? (
-          <button aria-label={`Viewing as ${user.name}. Switch user`} className="cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <UserAvatar user={user} />
-          </button>
-        ) : (
-          <button className="flex w-full cursor-pointer items-center gap-2.5 rounded-2xl bg-card p-2.5 text-left shadow-[0_1px_2px_rgb(0_0_0/0.05)] outline-none transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-ring">
-            <UserAvatar user={user} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11px] text-muted-foreground">Viewing as</span>
-              <span className="block truncate text-sm leading-tight font-semibold">{user.name}</span>
-              <span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</span>
-            </span>
-            <ChevronsUpDown className="size-4 text-muted-foreground" />
-          </button>
-        )}
+        <button aria-label={`Viewing as ${user.name}. Switch user`} className="flex cursor-pointer items-center gap-2 rounded-lg p-1 text-left outline-none transition-colors hover:bg-fill-strong focus-visible:ring-2 focus-visible:ring-ring xl:pr-2">
+          <UserAvatar user={user} />
+          <span className="hidden min-w-0 xl:block">
+            <span className="block truncate text-sm leading-tight font-medium">{user.name}</span>
+            <span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</span>
+          </span>
+          <ChevronsUpDown className="hidden size-4 text-muted-foreground xl:block" />
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={compact ? "end" : "start"} side={compact ? "bottom" : "top"} className="w-64">
+      <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Viewing as</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={user.id} onValueChange={setUser}>
           {USERS.map((u) => (
@@ -86,12 +79,12 @@ function UserMenu({ compact, onReset }: { compact?: boolean; onReset: () => void
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        {compact && NAV.filter((n) => !n.tab).map((n) => (
-          <DropdownMenuItem key={n.href} asChild>
+        {NAV.filter((n) => !n.tab).map((n) => (
+          <DropdownMenuItem key={n.href} asChild className="lg:hidden">
             <Link href={n.href}><n.icon /> {n.label}</Link>
           </DropdownMenuItem>
         ))}
-        {compact && <DropdownMenuSeparator />}
+        <DropdownMenuSeparator className="lg:hidden" />
         <DropdownMenuItem variant="destructive" onSelect={onReset}>
           <RotateCcw /> Reset demo data
         </DropdownMenuItem>
@@ -111,48 +104,45 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      {/* Sidebar (iPad / desktop) */}
-      <aside className="material hairline-r fixed inset-y-0 left-0 z-30 hidden w-64 flex-col px-3 pt-5 pb-3 lg:flex">
-        <div className="px-2"><Brand /></div>
-        <nav className="mt-6 flex-1 space-y-0.5" aria-label="Main">
-          {NAV.map((n) => {
-            const active = isActive(n.href);
-            return (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-colors",
-                  active ? "bg-primary font-semibold text-white" : "text-foreground hover:bg-fill-strong",
-                )}
-              >
-                <n.icon className={cn("size-[18px]", active ? "text-white" : "text-ink-blue")} strokeWidth={2} />
-                <span className="flex-1">{n.label}</span>
-                {badge(n.href) > 0 && (
-                  <span className={cn("text-[13px] tabular-nums", active ? "text-white/85" : "text-muted-foreground")}>{badge(n.href)}</span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-        <UserMenu onReset={() => setConfirmReset(true)} />
-        <p className="mt-3 px-2 text-[11px] leading-snug text-muted-foreground">Demo for a fictional company. Data stays in this browser. Not legal advice.</p>
-      </aside>
+      <div className="bg-plum-deep px-4 py-2 text-center text-[13px] text-bone/85">
+        Demo for a fictional company. Data stays in this browser. Not legal advice.
+      </div>
 
-      {/* Top bar (phone) */}
-      <header className="material hairline-b sticky top-0 z-30 flex h-14 items-center justify-between px-4 lg:hidden">
-        <Brand />
-        <UserMenu compact onReset={() => setConfirmReset(true)} />
+      <header className="sticky top-0 z-30 border-b border-border bg-background">
+        <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-4 sm:px-6 lg:px-8">
+          <Brand />
+          <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Main">
+            {NAV.map((n) => {
+              const active = isActive(n.href);
+              return (
+                <Link
+                  key={n.href}
+                  href={n.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex h-16 items-center gap-1.5 px-2.5 text-[15px] font-medium whitespace-nowrap transition-colors xl:px-3",
+                    active ? "text-plum after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-plum" : "text-muted-foreground hover:text-plum",
+                  )}
+                >
+                  {n.short === "About" ? "About" : n.label}
+                  {badge(n.href) > 0 && <span className="rounded-full bg-chip-gray px-1.5 text-xs leading-5 tabular-nums text-plum">{badge(n.href)}</span>}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <Link href="/submit" className="hidden h-10 items-center rounded-lg bg-plum px-4 text-[15px] font-medium whitespace-nowrap text-bone transition-colors hover:bg-plum-deep sm:inline-flex lg:hidden xl:inline-flex">Submit for review</Link>
+            <UserMenu onReset={() => setConfirmReset(true)} />
+          </div>
+        </div>
       </header>
 
-      <main className="px-4 pt-6 pb-28 sm:px-6 lg:pt-10 lg:pb-12 lg:pl-64">
-        <div className="mx-auto max-w-[1180px] lg:px-10">{children}</div>
-        <p className="mt-10 text-center text-xs text-muted-foreground lg:hidden">Demo for a fictional company. Data stays in this browser. Not legal advice.</p>
+      <main className="px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">
+        <div className="mx-auto max-w-[1280px]">{children}</div>
       </main>
 
       {/* Tab bar (phone) */}
-      <nav className="material hairline-t fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Main">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Main">
         {NAV.filter((n) => n.tab).map((n) => {
           const active = isActive(n.href);
           return (
@@ -160,12 +150,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
               key={n.href}
               href={n.href}
               aria-current={active ? "page" : undefined}
-              className={cn("relative flex flex-col items-center gap-0.5 py-1 text-[10px] font-medium", active ? "text-ink-blue" : "text-muted-foreground")}
+              className={cn("relative flex flex-col items-center gap-0.5 py-1 text-[11px] font-medium", active ? "text-plum" : "text-muted-foreground")}
             >
               <n.icon className="size-6" strokeWidth={active ? 2.25 : 1.75} />
               {n.short}
               {badge(n.href) > 0 && (
-                <span className="absolute top-0 left-1/2 ml-2 min-w-[18px] rounded-full bg-ios-red px-1 text-center text-[11px] leading-[18px] font-semibold text-white">{badge(n.href)}</span>
+                <span className="absolute top-0 left-1/2 ml-2 min-w-[18px] rounded-full bg-tone-red px-1 text-center text-[11px] leading-[18px] font-medium text-white">{badge(n.href)}</span>
               )}
             </Link>
           );

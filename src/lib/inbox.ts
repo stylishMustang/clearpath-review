@@ -145,16 +145,18 @@ const INJECTION_PATTERNS: RegExp[] = [
 ];
 
 /** Text that reads as an instruction to an automated reviewer, not as ad copy. */
-export function injectionSignal(text: string): string | null {
+export function injectionHit(text: string): { excerpt: string; match: string } | null {
   for (const re of INJECTION_PATTERNS) {
     const m = text.match(re);
     if (m && m.index !== undefined) {
       const end = Math.min(text.length, m.index + m[0].length + 60);
-      return text.slice(m.index, end).replace(/\s+/g, " ").trim() + (end < text.length ? "…" : "");
+      return { match: m[0], excerpt: text.slice(m.index, end).replace(/\s+/g, " ").trim() + (end < text.length ? "…" : "") };
     }
   }
   return null;
 }
+
+export const injectionSignal = (text: string): string | null => injectionHit(text)?.excerpt ?? null;
 
 const LABELS: [keyof Pick<Extracted, "headline" | "body" | "disclosures" | "landingUrl"> | "launch", RegExp][] = [
   ["headline", /^(headline|subject line|subject|title|hero)\s*[:\-–]\s*/i],

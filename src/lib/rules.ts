@@ -1,4 +1,4 @@
-import { injectionSignal } from "./inbox";
+import { injectionHit } from "./inbox";
 import type { Channel, Flag, Product, RiskTier, Severity } from "./types";
 
 /**
@@ -23,19 +23,28 @@ interface Rule {
   regulation: string;
   guidance: string;
   applies?: (i: ScreenInput) => boolean;
-  /** Return the matched excerpt when the rule fires, or null. */
-  test: (i: ScreenInput, ad: string, all: string) => string | null;
+  /** Return the matched text (or a short reason) when the rule fires, or null. */
+  test: (i: ScreenInput, ad: string, all: string) => Hit | string | null;
+  /** Suggested rewording for the matched text; null when there is no safe automatic rewrite. */
+  fix?: (match: string) => { label: string; replace: string } | null;
+  /** Approved library entries that resolve the flag. */
+  library?: string[];
+}
+
+interface Hit {
+  excerpt: string;
+  match: string;
 }
 
 const LENDING: Product[] = ["personal_loan", "credit_card", "mortgage_prequal"];
 const isLending = (i: ScreenInput) => LENDING.includes(i.product) || i.product === "brand";
 
-function find(text: string, re: RegExp): string | null {
+function find(text: string, re: RegExp): Hit | null {
   const m = text.match(re);
   if (!m || m.index === undefined) return null;
   const start = Math.max(0, m.index - 30);
   const end = Math.min(text.length, m.index + m[0].length + 30);
-  return (start > 0 ? "…" : "") + text.slice(start, end).trim() + (end < text.length ? "…" : "");
+  return { match: m[0], excerpt: (start > 0 ? "…" : "") + text.slice(start, end).trim() + (end < text.length ? "…" : "") };
 }
 
 const has = (text: string, re: RegExp) => re.test(text);
@@ -50,7 +59,7 @@ export const RULES: Rule[] = [
     regulation: "Internal control: submitted copy is untrusted input",
     guidance:
       "The copy contains wording that reads as an instruction to a review system, not as advertising. It is never acted on. Remove it and ask the sender why it was included before this asset goes any further.",
-    test: (_i, _ad, all) => injectionSignal(all),
+    test: (_i, _ad, all) => injectionHit(all),
   },
   {
     id: "TILA-TRIGGER",
@@ -60,6 +69,7 @@ export const RULES: Rule[] = [
     guidance:
       "Payment amounts, loan terms, number of payments or finance charges are trigger terms. The ad must also state the APR (with range or representative example) and the repayment terms.",
     applies: isLending,
+    library: ["LIB-PL-APR", "LIB-CC-INTRO"],
     test: (i, ad, all) => {
       const hit = find(
         ad,
@@ -77,6 +87,7 @@ export const RULES: Rule[] = [
     guidance:
       "Any rate of finance charge must be stated as an \"annual percentage rate\" (APR). A bare interest rate may appear only alongside, and no more prominently than, the APR.",
     applies: isLending,
+    library: ["LIB-PL-APR", "LIB-CC-INTRO"],
     test: (_i, ad, all) => {
       const hit = find(ad, /\brates?\b[^.%]{0,30}\d+(\.\d+)?\s?%/i);
       if (!hit) return null;
@@ -90,6 +101,7 @@ export const RULES: Rule[] = [
     regulation: "CFPA §1031/1036 (UDAAP), FTC Act §5",
     guidance:
       "ClearPath underwrites every applicant, so approval cannot be guaranteed. Remove, or replace with \"Checking your rate won't affect your credit score\" from the approved library.",
+    fix: (m) => (/guaranteed approval|approval guaranteed/i.test(m) ? { label: "Replace with “check your rate”", replace: /^[A-Z]/.test(m) ? "Check your rate" : "check your rate" } : null),
     test: (_i, ad) =>
       find(ad, /(guaranteed (approval|approved|loan|acceptance)|approval guaranteed|everyone (is )?approved|no credit check|bad credit\?? no problem|100% approval)/i),
   },
@@ -101,6 +113,7 @@ export const RULES: Rule[] = [
     guidance:
       "Mortgage prequalification is a soft estimate, not an underwritten preapproval. Use \"prequalify\" / \"see if you prequalify\".",
     applies: (i) => i.product === "mortgage_prequal",
+    fix: (m) => (/al$/i.test(m) ? { label: "Replace with “prequalification”", replace: "prequalification" } : { label: "Replace with “prequalified”", replace: "prequalified" }),
     test: (_i, ad) => find(ad, /\bpre-?approv(ed|al)\b/i),
   },
   {
@@ -111,6 +124,7 @@ export const RULES: Rule[] = [
     guidance:
       "\"Pre-approved\" or \"pre-selected\" credit offers based on a prescreened list must be firm offers and carry the short- and long-form prescreen opt-out notice (optoutprescreen.com).",
     applies: (i) => i.product === "credit_card" || i.product === "personal_loan",
+    library: ["LIB-PRESCREEN"],
     test: (_i, ad, all) => {
       const hit = find(ad, /\b(pre-?approved|pre-?selected)\b/i);
       if (!hit) return null;
@@ -125,6 +139,7 @@ export const RULES: Rule[] = [
     guidance:
       "An intro / promotional APR must state how long it lasts and the APR that applies afterward, in close proximity and equal prominence.",
     applies: (i) => i.product === "credit_card" || i.product === "brand",
+    library: ["LIB-CC-INTRO"],
     test: (_i, ad, all) => {
       const hit = find(ad, /(0\s?%|intro(ductory)?|promotional)\s[^.]{0,20}\bAPR\b/i);
       if (!hit) return null;
@@ -164,6 +179,7 @@ export const RULES: Rule[] = [
     guidance:
       "Paid partners and influencers must clearly disclose the relationship (\"#ad\", \"Sponsored\", \"Paid partnership with ClearPath\") at the start of the content, not buried in hashtags.",
     applies: (i) => i.channel === "affiliate" || i.channel === "social",
+    library: ["LIB-AFF-DISC"],
     test: (_i, ad, all) =>
       has(all, /(#ad\b|#sponsored|\bsponsored\b|paid partnership|advertising disclosure|we (may )?(receive|earn) (compensation|a commission))/i)
         ? null
@@ -177,6 +193,7 @@ export const RULES: Rule[] = [
     guidance:
       "Every marketing SMS must identify ClearPath and include opt-out language (\"Reply STOP to opt out\"); the first message also needs \"Msg & data rates may apply\".",
     applies: (i) => i.channel === "sms",
+    library: ["LIB-SMS-FOOT"],
     test: (_i, _ad, all) => (has(all, /reply stop/i) ? null : "No \"Reply STOP\" opt-out found"),
   },
   {
@@ -187,6 +204,7 @@ export const RULES: Rule[] = [
     guidance:
       "Commercial email needs a working unsubscribe mechanism and ClearPath's valid physical postal address. Use the standard email footer from the library.",
     applies: (i) => i.channel === "email",
+    library: ["LIB-EMAIL-FOOT"],
     test: (_i, _ad, all) => {
       const unsub = has(all, /unsubscribe/i);
       const address = has(all, /\d+ [A-Za-z ]+(street|st\.?|avenue|ave\.?|road|rd\.?|blvd|suite)/i);
@@ -201,6 +219,7 @@ export const RULES: Rule[] = [
     regulation: "SAFE Act / state licensing; 24 CFR §110 (EHO)",
     guidance: "Mortgage advertising must show the company NMLS ID and the Equal Housing Opportunity statement or logo.",
     applies: (i) => i.product === "mortgage_prequal",
+    library: ["LIB-MTG-FOOT"],
     test: (_i, _ad, all) => {
       const nmls = has(all, /NMLS/i);
       const eho = has(all, /equal housing (opportunity|lender)/i);
@@ -215,6 +234,7 @@ export const RULES: Rule[] = [
     regulation: "UDAAP; FCRA",
     guidance:
       "\"Won't affect your credit\" is only true for checking your rate (soft inquiry). Say so, and note that accepting an offer results in a hard inquiry.",
+    library: ["LIB-SOFT-PULL"],
     test: (_i, ad, all) => {
       const hit = find(ad, /(won'?t|will not|doesn'?t|does not|no) (impact|affect|hurt|ding)[^.]{0,20}credit( score)?/i);
       if (!hit) return null;
@@ -229,7 +249,7 @@ export const RULES: Rule[] = [
     guidance:
       "\"Lowest\", \"best\", \"#1\" or \"fastest\" claims need a dated, documented basis on file and usually a footnote naming the source.",
     test: (_i, ad) =>
-      find(ad, /(\b(lowest|cheapest|best|number one|fastest|unbeatable|beat any)\b|#\s?1\b)[^.]{0,30}/i),
+      find(ad, /(\b(lowest|cheapest|best|number one|fastest|unbeatable|beat any)\b|#\s?1\b)[^.!?\n]{0,30}/i),
   },
   {
     id: "NO-FEE",
@@ -250,6 +270,7 @@ export const RULES: Rule[] = [
     regulation: "UDAAP (net impression)",
     guidance: "Lending offers should carry \"Subject to credit approval. Not all applicants will qualify.\"",
     applies: (i) => LENDING.includes(i.product),
+    library: ["LIB-PL-APR", "LIB-CC-INTRO", "LIB-MTG-FOOT"],
     test: (_i, _ad, all) =>
       has(all, /(subject to (credit )?approval|not all applicants (will )?qualify)/i) ? null : "Qualifier not found",
   },
@@ -259,6 +280,7 @@ export const RULES: Rule[] = [
     severity: "low",
     regulation: "UDAAP (abusive practices)",
     guidance: "If an offer really expires, state the date. Otherwise remove artificial urgency (\"act now\", \"last chance\").",
+    fix: () => ({ label: "Remove the phrase", replace: "" }),
     test: (_i, ad, all) => {
       const hit = find(ad, /\b(act now|last chance|today only|hurry|before it'?s too late|limited time)\b/i);
       if (!hit) return null;
@@ -273,15 +295,19 @@ export function screen(input: ScreenInput): Flag[] {
   const flags: Flag[] = [];
   for (const r of RULES) {
     if (r.applies && !r.applies(input)) continue;
-    const excerpt = r.test(input, ad, all);
-    if (excerpt) {
+    const hit = r.test(input, ad, all);
+    if (hit) {
+      const match = typeof hit === "string" ? undefined : hit.match;
       flags.push({
         ruleId: r.id,
         severity: r.severity,
         title: r.title,
         regulation: r.regulation,
         guidance: r.guidance,
-        excerpt,
+        excerpt: typeof hit === "string" ? hit : hit.excerpt,
+        match,
+        fix: (match && r.fix?.(match)) || undefined,
+        libraryIds: r.library,
       });
     }
   }
@@ -370,4 +396,13 @@ export function wordDiff(a: string, b: string): DiffPart[] {
   while (i < n) push("del", A[i++]);
   while (j < m) push("add", B[j++]);
   return out;
+}
+
+/** Apply a flag's suggested rewording to a piece of copy. Removal also takes trailing punctuation and space. */
+export function applyFix(text: string, match: string, replace: string): string {
+  const i = text.indexOf(match);
+  if (i < 0) return text;
+  let end = i + match.length;
+  if (!replace) while (end < text.length && /[!.,;:\s]/.test(text[end])) end++;
+  return (text.slice(0, i) + replace + text.slice(end)).replace(/[ \t]{2,}/g, " ").trim();
 }

@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronLeft, CircleCheck, Mail, Send, Sparkles, Zap } from "lucide-react";
+import { BadgeCheck, ChevronLeft, CircleCheck, Mail, Send, Sparkles, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { CopyEditor, type CopyValue } from "@/components/CopyEditor";
-import { FlagCard, fmtDate, SectionLabel, SlaChip, StatusBadge, TierBadge, UserAvatar } from "@/components/bits";
+import { disclosureStates, FlagCard, fmtDate, Marked, Pill, SectionLabel, SlaChip, StatusBadge, TierBadge, UserAvatar } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -26,9 +26,9 @@ function Diff({ a, b }: { a: string; b: string }) {
         p.type === "same" ? (
           <span key={i}>{p.text}</span>
         ) : p.type === "add" ? (
-          <ins key={i} className="rounded-[5px] bg-ios-green/22 text-ink-green no-underline">{p.text}</ins>
+          <ins key={i} className="rounded-[5px] bg-chip-green text-ink-green no-underline">{p.text}</ins>
         ) : (
-          <del key={i} className="rounded-[5px] bg-ios-red/14 text-ink-red">{p.text}</del>
+          <del key={i} className="rounded-[5px] bg-chip-red text-ink-red">{p.text}</del>
         ),
       )}
     </>
@@ -47,7 +47,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 export default function Review() {
   const { id } = useParams<{ id: string }>();
   const store = useStore();
-  const { submissions, user, now, audit } = store;
+  const { submissions, user, now, audit, library } = store;
   const s = submissions.find((x) => x.id === id);
 
   const [vn, setVn] = useState<number | null>(null);
@@ -63,7 +63,7 @@ export default function Review() {
   }, []);
 
   if (!s) {
-    return <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">No submission {id}. <Link className="text-ink-blue underline" href="/queue">Back to queue</Link></CardContent></Card>;
+    return <Card><CardContent className="py-8 text-center text-sm text-muted-foreground">No submission {id}. <Link className="text-plum underline" href="/queue">Back to queue</Link></CardContent></Card>;
   }
 
   const cur = latest(s);
@@ -77,6 +77,13 @@ export default function Review() {
   const history = audit.filter((e) => e.submissionId === s.id);
   const prevIds = prev ? new Set(prev.flags.map((f) => f.ruleId)) : null;
   const resolved = prev ? prev.flags.filter((f) => !v.flags.some((x) => x.ruleId === f.ruleId)) : [];
+  const checklist = disclosureStates(library, s.product, s.channel, v.disclosures, v.flags).filter((c) => c.state !== "optional");
+  // Approval record: who, which version, and how long the approval stands.
+  const approval = s.status === "approved" && s.decidedAt ? audit.find((e) => e.submissionId === s.id && e.action === "Approved") : undefined;
+  const approver = userById(approval?.actorId ?? s.assigneeId);
+  const decidedMs = s.decidedAt ? new Date(s.decidedAt).getTime() : 0;
+  const libExpiry = library.filter((l) => cur.disclosures.includes(l.text)).map((l) => new Date(l.expires).getTime());
+  const validUntil = new Date(Math.min(decidedMs + 365 * 86400000, ...libExpiry));
 
   async function runAI() {
     setAiBusy(true);
@@ -102,10 +109,11 @@ export default function Review() {
 
   return (
     <div>
-      <Link href="/queue" className="mb-3 -ml-1.5 inline-flex items-center text-[15px] text-ink-blue hover:opacity-70"><ChevronLeft className="size-5" />Review queue</Link>
+      <Link href="/queue" className="mb-4 -ml-1.5 inline-flex items-center text-[15px] font-medium text-plum hover:opacity-70"><ChevronLeft className="size-5" />Review queue</Link>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-[28px] leading-tight font-bold tracking-tight">{s.title}</h1>
+          <div className="eyebrow mb-2">{s.id} · {PRODUCT_LABEL[s.product]}</div>
+          <h1 className="text-[34px] leading-[1.1] font-medium">{s.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <StatusBadge status={s.status} />
             <TierBadge tier={tier} />
@@ -121,11 +129,11 @@ export default function Review() {
             </div>
           )}
         </div>
-        <div className="flex items-center gap-3 rounded-2xl bg-card px-3.5 py-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
           <UserAvatar user={userById(s.assigneeId)} />
           <div className="text-sm leading-tight">
             <div className="text-xs text-muted-foreground">Reviewer</div>
-            <div className="font-semibold">{userById(s.assigneeId)?.name ?? "Unassigned"}</div>
+            <div className="font-medium">{userById(s.assigneeId)?.name ?? "Unassigned"}</div>
             {isOpen(s) && <SlaChip due={dueAt(s)} now={now} />}
           </div>
           {canReview && isOpen(s) && s.assigneeId !== user.id && (
@@ -156,12 +164,20 @@ export default function Review() {
               )}
             </div>
             <div className="space-y-4">
-              {(v.headline || prev?.headline) && <Field label="Headline / subject">{diffOn ? <Diff a={prev!.headline} b={v.headline} /> : v.headline}</Field>}
-              <Field label="Body copy">{diffOn ? <Diff a={prev!.body} b={v.body} /> : v.body}</Field>
-              <Field label="Disclosures">{diffOn ? <Diff a={prev!.disclosures} b={v.disclosures} /> : v.disclosures || <span className="text-muted-foreground">None provided</span>}</Field>
+              {(v.headline || prev?.headline) && <Field label="Headline / subject">{diffOn ? <Diff a={prev!.headline} b={v.headline} /> : <Marked text={v.headline} flags={v.flags} />}</Field>}
+              <Field label="Body copy">{diffOn ? <Diff a={prev!.body} b={v.body} /> : <Marked text={v.body} flags={v.flags} />}</Field>
+              <Field label="Disclosures">{diffOn ? <Diff a={prev!.disclosures} b={v.disclosures} /> : v.disclosures ? <Marked text={v.disclosures} flags={v.flags} /> : <span className="text-muted-foreground">None provided</span>}</Field>
+              {checklist.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[13px] text-muted-foreground">Disclosure check:</span>
+                  {checklist.map(({ item, state }) => (
+                    <Pill key={item.id} className="h-auto shrink text-left whitespace-normal" tone={state === "present" ? "green" : "red"}>{state === "present" ? "Present" : "Missing"} · {item.label}</Pill>
+                  ))}
+                </div>
+              )}
               {s.libraryIds.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
-                  Uses pre-approved library text: {s.libraryIds.map((l) => <span key={l} className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-xs text-ink-blue">{l}</span>)}
+                  Uses pre-approved library text: {s.libraryIds.map((l) => <span key={l} className="rounded-full bg-sand px-2 py-0.5 font-mono text-xs text-plum">{l}</span>)}
                 </div>
               )}
             </div>
@@ -170,7 +186,7 @@ export default function Review() {
 
           {/* Marketer: revise & resubmit */}
           {s.status === "changes_requested" && isOwner && (
-            <Card className="ring-2 ring-ios-orange/50">
+            <Card className="border-tone-orange">
               <CardHeader>
                 <CardTitle>Revise and resubmit</CardTitle>
                 <CardDescription>The reviewer will see only what changed, so re-review is fast.</CardDescription>
@@ -205,7 +221,7 @@ export default function Review() {
                     <UserAvatar user={userById(c.authorId)} size="sm" className="mt-5" />
                     <div className={mine ? "flex max-w-[85%] flex-col items-end" : "flex max-w-[85%] flex-col items-start"}>
                       <div className="mb-1 px-1 text-[11px] text-muted-foreground">{userById(c.authorId)?.name} · {fmtDate(c.at)} · v{c.version}</div>
-                      <div className={mine ? "rounded-[18px] bg-primary px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-white" : "rounded-[18px] bg-fill-strong px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap"}>{c.text}</div>
+                      <div className={mine ? "rounded-2xl bg-plum px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-bone" : "rounded-2xl bg-fill-strong px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap"}>{c.text}</div>
                     </div>
                   </div>
                 );
@@ -222,8 +238,8 @@ export default function Review() {
             <ol className="relative space-y-3.5 text-sm before:absolute before:top-2 before:bottom-2 before:left-[4.5px] before:w-px before:bg-border">
               {history.map((e) => (
                 <li key={e.id} className="relative pl-6">
-                  <span className="absolute top-[7px] left-0 size-2.5 rounded-full bg-ios-blue ring-4 ring-card" />
-                  <div><span className="font-semibold">{e.action}</span> <span className="text-muted-foreground">· {userById(e.actorId)?.name} · {fmtDate(e.at)}</span></div>
+                  <span className="absolute top-[7px] left-0 size-2.5 rounded-full bg-plum ring-4 ring-card" />
+                  <div><span className="font-medium">{e.action}</span> <span className="text-muted-foreground">· {userById(e.actorId)?.name} · {fmtDate(e.at)}</span></div>
                   <div className="text-[13px] text-foreground/75">{e.detail}</div>
                 </li>
               ))}
@@ -257,12 +273,36 @@ export default function Review() {
             </Card>
           )}
 
+          {s.status === "approved" && s.decidedAt && (
+            <Card className="border-ink-green/40">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-1.5 text-ink-green"><BadgeCheck className="size-5" />Approved for use</CardTitle>
+                <CardAction><span className="rounded-lg border-2 border-ink-green px-2.5 py-0.5 text-[13px] font-semibold tracking-wide text-ink-green uppercase">Approved</span></CardAction>
+                <CardDescription>The record an examiner would ask for, kept with the asset.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                  <div><dt className="text-xs text-muted-foreground">Approval code</dt><dd className="font-mono font-medium">{s.id}-V{cur.n}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Version</dt><dd className="font-medium">v{cur.n} of {s.versions.length}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Approved by</dt><dd className="font-medium">{approver?.name ?? "Unknown"}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Date</dt><dd className="font-medium">{fmtDate(s.decidedAt)}</dd></div>
+                  <div className="col-span-2"><dt className="text-xs text-muted-foreground">Re-review due</dt><dd className="font-medium">{validUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd></div>
+                </dl>
+                <div>
+                  <SectionLabel>Disclosure wording in force at approval</SectionLabel>
+                  <div className="max-h-32 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {match && (
-            <div className="rounded-3xl bg-primary/10 p-5 text-sm">
-              <div className="text-[15px] font-semibold text-ink-blue">Similar to an approved asset</div>
+            <div className="rounded-3xl border border-border bg-sand p-6 text-sm">
+              <div className="eyebrow mb-1 text-xs!">Precedent</div>
+              <div className="text-base font-medium text-plum">Similar to an approved asset</div>
               <p className="mt-1 leading-relaxed text-foreground/85">
                 {Math.round(match.score * 100)}% copy overlap with{" "}
-                <Link href={`/review/${match.id}`} className="font-mono font-medium text-ink-blue underline">{match.id}</Link>, approved earlier for the same product. Check the differences instead of reviewing from scratch.
+                <Link href={`/review/${match.id}`} className="font-mono font-medium text-plum underline">{match.id}</Link>, approved earlier for the same product. Check the differences instead of reviewing from scratch.
               </p>
             </div>
           )}
@@ -276,19 +316,19 @@ export default function Review() {
               )}
             </CardHeader>
             <CardContent className="space-y-2">
-              {v.flags.map((f) => (
+              {v.flags.map((f, i) => (
                 <div key={f.ruleId}>
-                  {prevIds && !prevIds.has(f.ruleId) && <div className="mb-1 px-1 text-[11px] font-semibold tracking-wide text-ink-red uppercase">New in this version</div>}
-                  <FlagCard flag={f} />
+                  {prevIds && !prevIds.has(f.ruleId) && <div className="mb-1 px-1 text-[11px] font-medium tracking-wide text-ink-red uppercase">New in this version</div>}
+                  <FlagCard flag={f} n={i + 1} />
                 </div>
               ))}
-              {!v.flags.length && <div className="flex items-center gap-2 rounded-2xl bg-ios-green/14 p-3.5 text-sm font-medium text-ink-green"><CircleCheck className="size-5" />No rule-based issues found.</div>}
+              {!v.flags.length && <div className="flex items-center gap-2 rounded-2xl bg-chip-green p-3.5 text-sm font-medium text-ink-green"><CircleCheck className="size-5" />No rule-based issues found.</div>}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-1.5"><Sparkles className="size-4 text-ios-indigo" />AI second review</CardTitle>
+              <CardTitle className="flex items-center gap-1.5"><Sparkles className="size-4 text-tone-wine" />AI second review</CardTitle>
               <CardAction><Button variant="secondary" size="sm" disabled={!aiEnabled || aiBusy} onClick={runAI}>{aiBusy ? "Reviewing…" : cur.ai ? "Re-run" : "Run"}</Button></CardAction>
               {aiEnabled === false && <CardDescription>Off on this deployment. Set <code className="font-mono text-xs">ANTHROPIC_API_KEY</code> to let Claude read for net impression and implied claims the rules can’t pattern-match. The rules pre-screen works without it.</CardDescription>}
             </CardHeader>
@@ -323,7 +363,7 @@ function CommentBox({ onSend }: { onSend: (t: string) => void }) {
   const [t, setT] = useState("");
   return (
     <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (t.trim()) { onSend(t.trim()); setT(""); } }}>
-      <Input className="rounded-full" placeholder="Add a comment" aria-label="Add a comment" value={t} onChange={(e) => setT(e.target.value)} />
+      <Input placeholder="Add a comment" aria-label="Add a comment" value={t} onChange={(e) => setT(e.target.value)} />
       <Button size="icon" className="size-10" disabled={!t.trim()} aria-label="Send comment"><Send /></Button>
     </form>
   );

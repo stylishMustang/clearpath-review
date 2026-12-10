@@ -29,6 +29,12 @@ export interface Flag {
   regulation: string;
   excerpt?: string;
   guidance: string;
+  /** Exact text in the copy that tripped the rule, used to pin the finding to the phrase. */
+  match?: string;
+  /** Suggested rewording for the matched text. An empty replacement removes it. */
+  fix?: { label: string; replace: string };
+  /** Approved library entries that resolve this flag when inserted. */
+  libraryIds?: string[];
 }
 
 export interface AIIssue {

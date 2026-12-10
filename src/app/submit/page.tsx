@@ -22,7 +22,7 @@ const EXAMPLE: CopyValue = {
   libraryIds: [],
 };
 
-const FIELD_SELECT = "h-10! w-full rounded-xl bg-fill font-normal";
+const FIELD_SELECT = "h-10! w-full font-normal";
 
 export default function Submit() {
   const { submit, now } = useStore();
@@ -38,7 +38,7 @@ export default function Submit() {
 
   return (
     <div>
-      <PageHeader title="New submission" sub="One form replaces the email thread and the tracker row. The pre-screen runs as you type.">
+      <PageHeader eyebrow="Intake" title="New submission" sub="One form replaces the email thread and the tracker row. The pre-screen runs as you type.">
         <Button type="button" variant="secondary" onClick={() => { setCopy(EXAMPLE); if (!title) setTitle("Example: personal loan promo"); }}>
           <FlaskConical /> Load a risky example
         </Button>

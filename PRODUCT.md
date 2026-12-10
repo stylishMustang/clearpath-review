@@ -92,3 +92,15 @@ Deliberately not built in 24 hours:
 - **Wrong extraction from email.** Mitigation: a person confirms the fields before a submission is created, and the source email stays linked in the audit log.
 - **Rule noise.** Mitigation: track flag dismissal rate per rule; compliance prunes noisy rules.
 - **Adoption.** Mitigation: the form must be faster than email; the library and instant feedback are the marketer's incentive.
+
+## Patterns borrowed from the category leader
+
+After the first build I studied Red Oak, an established marketing-compliance platform, and adopted the review patterns it leads with:
+
+- **Findings pinned to the phrase.** Each flag is numbered and highlighted on the exact words in the copy, so the reviewer reads the issue in context instead of hunting for it.
+- **Suggested fixes.** Where a safe rewrite exists (guarantee claims, mortgage "pre-approved", urgency phrases) the marketer gets a one-click fix. A person still decides.
+- **Disclosure checklist.** Approved disclosures for the product and channel show as Present, Missing or Optional, with one-click insert from the library.
+- **Approval record.** Approved assets carry an approval code, approver, date, version, re-review date and the disclosure wording in force at approval.
+- **The AI never approves.** Same commitment Red Oak makes publicly: automation prepares, a named person decides.
+
+Not built: parallel legal and compliance review, per-entity routing, distribution and retirement of live assets, regulatory filing, WORM storage.

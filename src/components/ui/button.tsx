@@ -4,28 +4,28 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 cursor-pointer rounded-full text-sm font-semibold whitespace-nowrap transition-all outline-none active:scale-[0.97] active:opacity-80 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 cursor-pointer rounded-lg border border-transparent text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
         destructive:
-          "bg-ios-red/12 text-ink-red hover:bg-ios-red/20 focus-visible:ring-destructive/20",
+          "bg-chip-red text-ink-red hover:bg-[#ffbba7] focus-visible:ring-destructive/20",
         outline:
-          "bg-fill-strong text-foreground hover:bg-[rgb(118_118_128/0.26)]",
+          "border-plum/40 bg-card text-foreground hover:bg-fill",
         secondary:
-          "bg-primary/10 text-ink-blue hover:bg-primary/16",
+          "border-border bg-fill text-foreground hover:bg-fill-strong",
         ghost:
-          "text-ink-blue hover:bg-primary/10",
-        link: "text-ink-blue underline-offset-4 hover:underline",
+          "text-foreground hover:bg-fill-strong",
+        link: "text-foreground underline decoration-plum/40 underline-offset-4 hover:decoration-plum",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-7 gap-1 rounded-full px-2.5 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-full px-3.5 has-[>svg]:px-2.5",
-        lg: "h-11 rounded-full px-6 text-[15px] has-[>svg]:px-4",
+        xs: "h-7 gap-1 rounded-md px-2.5 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-8 gap-1.5 rounded-lg px-3.5 has-[>svg]:px-2.5",
+        lg: "h-11 rounded-lg px-5 text-base has-[>svg]:px-4",
         icon: "size-9",
-        "icon-xs": "size-6 rounded-full [&_svg:not([class*='size-'])]:size-3",
+        "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
       },

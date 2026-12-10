@@ -5,7 +5,8 @@ import { riskTier, routeTo, screen, similarity, SLA_HOURS } from "./rules";
 import { buildSeed, USERS, type SeedData } from "./seed";
 import type { AIResult, Channel, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
 
-const KEY = "clearpath-review-v1";
+// Bump when the stored shape changes so old browser data is replaced by a fresh seed.
+const KEY = "clearpath-review-v2";
 const USER_KEY = "clearpath-review-user";
 
 export interface NewSubmission {

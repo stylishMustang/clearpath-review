@@ -21,7 +21,7 @@ export default function Library() {
 
   return (
     <div>
-      <PageHeader title="Approved library" sub="Language compliance has already signed off on. Reusing it means reviewers don't re-read the same disclosure every time." />
+      <PageHeader eyebrow="Disclosure management" title="Approved library" sub="Language compliance has already signed off on. Reusing it means reviewers don't re-read the same disclosure every time." />
       <div className="grid gap-4 md:grid-cols-2">
         {library.map((l) => {
           const days = Math.round((new Date(l.expires).getTime() - now) / 86400000);
@@ -56,7 +56,8 @@ export default function Library() {
         })}
       </div>
 
-      <h2 className="mt-10 text-[22px] font-bold tracking-tight">Pre-screen rule set</h2>
+      <div className="eyebrow mt-12">Policy</div>
+      <h2 className="mt-2 text-[28px] font-medium">Pre-screen rule set</h2>
       <p className="mt-1 mb-4 max-w-2xl text-[15px] text-muted-foreground">The {RULES.length} checks that run on every draft. Compliance owns this list; each rule cites its source so flags are explainable to marketers and auditors.</p>
       <Card className="overflow-hidden py-1">
         <Table className="min-w-[760px]">

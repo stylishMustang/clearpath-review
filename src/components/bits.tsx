@@ -4,17 +4,17 @@ import { Info, OctagonAlert, TriangleAlert } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Flag, RiskTier, Severity, Status, User } from "@/lib/types";
+import type { Flag, LibraryItem, RiskTier, Severity, Status, User } from "@/lib/types";
 import { STATUS_LABEL } from "@/lib/types";
 
 const TINT = {
-  red: "bg-ios-red/12 text-ink-red",
-  orange: "bg-ios-orange/16 text-ink-orange",
-  green: "bg-ios-green/16 text-ink-green",
-  blue: "bg-primary/10 text-ink-blue",
-  gray: "bg-fill-strong text-foreground/75",
+  red: "bg-chip-red text-ink-red",
+  orange: "bg-chip-orange text-ink-orange",
+  green: "bg-chip-green text-ink-green",
+  blue: "bg-chip-blue text-ink-blue",
+  gray: "bg-chip-gray text-[#563346]",
 } as const;
-const DOT = { red: "bg-ios-red", orange: "bg-ios-orange", green: "bg-ios-green", blue: "bg-ios-blue", gray: "bg-ios-gray" } as const;
+const DOT = { red: "bg-tone-red", orange: "bg-tone-orange", green: "bg-tone-green", blue: "bg-tone-blue", gray: "bg-tone-gray" } as const;
 type Tone = keyof typeof TINT;
 
 export function Pill({ tone, dot, children, className }: { tone: Tone; dot?: boolean; children: React.ReactNode; className?: string }) {
@@ -43,30 +43,73 @@ export function StatusBadge({ status }: { status: Status }) {
 }
 
 const SEV: Record<Severity, { tone: Tone; icon: typeof Info; chip: string }> = {
-  high: { tone: "red", icon: OctagonAlert, chip: "bg-ios-red text-white" },
-  medium: { tone: "orange", icon: TriangleAlert, chip: "bg-ios-orange text-white" },
-  low: { tone: "gray", icon: Info, chip: "bg-ios-gray text-white" },
+  high: { tone: "red", icon: OctagonAlert, chip: "bg-tone-red text-white" },
+  medium: { tone: "orange", icon: TriangleAlert, chip: "bg-tone-orange text-white" },
+  low: { tone: "gray", icon: Info, chip: "bg-tone-gray text-white" },
 };
 
-export function FlagCard({ flag }: { flag: Pick<Flag, "severity" | "title" | "regulation" | "guidance" | "excerpt"> }) {
+/** A finding. `n` ties it to the numbered pin on the phrase in the copy; `actions` holds one-click fixes. */
+export function FlagCard({ flag, n, actions }: { flag: Pick<Flag, "severity" | "title" | "regulation" | "guidance" | "excerpt">; n?: number; actions?: React.ReactNode }) {
   const s = SEV[flag.severity];
   const Icon = s.icon;
   return (
-    <div className="flex gap-3 rounded-2xl bg-fill p-3.5">
-      <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg", s.chip)}>
-        <Icon className="size-4" strokeWidth={2.25} />
+    <div className="flex gap-3 rounded-2xl border border-border bg-card p-3.5">
+      <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg text-[13px] font-bold tabular-nums", s.chip)}>
+        {n ? n : <Icon className="size-4" strokeWidth={2.25} />}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
-          <div className="text-[15px] leading-snug font-semibold">{flag.title}</div>
+          <div className="text-[15px] leading-snug font-medium">{flag.title}</div>
           <span className={cn("shrink-0 pt-0.5 text-[11px] font-semibold tracking-wide uppercase", TINT[s.tone].split(" ")[1])}>{flag.severity}</span>
         </div>
         {flag.excerpt && <div className="mt-1 text-[13px] text-foreground/70 italic">“{flag.excerpt}”</div>}
         <div className="mt-1.5 text-sm leading-relaxed text-foreground/85">{flag.guidance}</div>
         <div className="mt-1.5 text-xs text-muted-foreground">{flag.regulation}</div>
+        {actions && <div className="mt-2.5 flex flex-wrap gap-1.5">{actions}</div>}
       </div>
     </div>
   );
+}
+
+const MARK: Record<Severity, string> = {
+  high: "bg-chip-red decoration-tone-red",
+  medium: "bg-chip-orange decoration-tone-orange",
+  low: "bg-chip-gray decoration-tone-gray",
+};
+
+/** Copy with each finding pinned to the exact phrase that tripped it. Numbers match the flag list. */
+export function Marked({ text, flags }: { text: string; flags: Flag[] }) {
+  const spans = flags
+    .map((f, i) => ({ f, n: i + 1, at: f.match ? text.indexOf(f.match) : -1 }))
+    .filter((x) => x.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  const out: React.ReactNode[] = [];
+  let pos = 0;
+  for (const { f, n, at } of spans) {
+    if (at < pos) continue; // overlaps an earlier pin
+    out.push(text.slice(pos, at));
+    out.push(
+      <mark key={n} title={f.title} className={cn("rounded-[5px] px-0.5 text-inherit underline decoration-2 underline-offset-[3px]", MARK[f.severity])}>
+        {f.match}
+        <sup className={cn("ml-0.5 inline-flex size-4 items-center justify-center rounded-full align-super text-[10px] leading-none font-bold text-white no-underline", SEV[f.severity].chip)}>{n}</sup>
+      </mark>,
+    );
+    pos = at + f.match!.length;
+  }
+  out.push(text.slice(pos));
+  return <>{out}</>;
+}
+
+export type DisclosureState = "present" | "missing" | "optional";
+
+/** Approved disclosures that apply to this product and channel, with whether each is in the copy or still needed. */
+export function disclosureStates(library: LibraryItem[], product: LibraryItem["products"][number], channel: NonNullable<LibraryItem["channels"]>[number], disclosures: string, flags: Flag[]): { item: LibraryItem; state: DisclosureState }[] {
+  const needed = new Set(flags.flatMap((f) => f.libraryIds ?? []));
+  const order: Record<DisclosureState, number> = { missing: 0, present: 1, optional: 2 };
+  return library
+    .filter((l) => l.products.includes(product) && (!l.channels || l.channels.includes(channel)))
+    .map((item) => ({ item, state: (disclosures.includes(item.text) ? "present" : needed.has(item.id) ? "missing" : "optional") as DisclosureState }))
+    .sort((a, b) => order[a.state] - order[b.state]);
 }
 
 export function fmtDuration(ms: number): string {
@@ -86,13 +129,14 @@ export function fmtDate(iso: string): string {
   return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** iOS large title with trailing actions. */
-export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+/** Dark page header: eyebrow, title, one line of context, and the page's actions. */
+export function PageHeader({ eyebrow, title, sub, children }: { eyebrow?: string; title: string; sub?: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div className="on-dark mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-3xl px-6 py-8 sm:px-10 sm:py-10">
       <div className="min-w-0">
-        <h1 className="text-[32px] leading-tight font-bold tracking-tight">{title}</h1>
-        {sub && <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">{sub}</p>}
+        {eyebrow && <div className="eyebrow mb-3">{eyebrow}</div>}
+        <h1 className="text-[34px] leading-[1.1] font-medium sm:text-[42px]">{title}</h1>
+        {sub && <p className="mt-3 max-w-2xl text-base leading-relaxed text-bone/75 sm:text-[17px]">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
@@ -101,10 +145,10 @@ export function PageHeader({ title, sub, children }: { title: string; sub?: stri
 
 /** Grouped-list section header. */
 export function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("mb-1.5 text-[13px] font-medium text-muted-foreground", className)}>{children}</div>;
+  return <div className={cn("eyebrow mb-1.5 text-xs!", className)}>{children}</div>;
 }
 
-const AVATAR = ["bg-ios-blue", "bg-ios-indigo", "bg-ios-teal", "bg-ios-orange", "bg-ios-green", "bg-ios-red", "bg-ios-gray"];
+const AVATAR = ["bg-tone-rust", "bg-tone-teal", "bg-tone-indigo", "bg-tone-green", "bg-tone-blue", "bg-tone-wine", "bg-[#7d5000]"];
 export function UserAvatar({ user, size = "default", className }: { user?: Pick<User, "id" | "name">; size?: "sm" | "default" | "lg"; className?: string }) {
   const name = user?.name ?? "?";
   const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -112,7 +156,7 @@ export function UserAvatar({ user, size = "default", className }: { user?: Pick<
   for (const c of user?.id ?? "") h = (h * 31 + c.charCodeAt(0)) % 997;
   return (
     <Avatar size={size} className={className}>
-      <AvatarFallback className={cn("font-semibold text-white", user ? AVATAR[h % AVATAR.length] : "bg-ios-gray")}>{initials}</AvatarFallback>
+      <AvatarFallback className={cn("font-medium text-white", user ? AVATAR[h % AVATAR.length] : "bg-tone-gray")}>{initials}</AvatarFallback>
     </Avatar>
   );
 }

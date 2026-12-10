@@ -21,15 +21,15 @@ function median(xs: number[]): number {
 
 function Stat({ label, value, hint, icon: Icon, color, bad, className }: { label: string; value: string; hint?: string; icon: typeof Inbox; color: string; bad?: boolean; className?: string }) {
   return (
-    <Card className={cn("gap-0 py-4", className)}>
-      <CardContent className="px-4">
+    <Card className={cn("gap-0 py-5", className)}>
+      <CardContent className="px-5">
         <div className="flex items-center gap-2">
-          <span className={cn("flex size-7 items-center justify-center rounded-lg text-white", color)}>
-            <Icon className="size-4" strokeWidth={2.25} />
+          <span className={cn("flex size-8 items-center justify-center rounded-lg text-white", color)}>
+            <Icon className="size-4" strokeWidth={2} />
           </span>
-          <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
+          <span className="eyebrow text-xs!">{label}</span>
         </div>
-        <div className={cn("mt-3 text-[34px] leading-none font-bold tracking-tight tabular-nums", bad && "text-ink-red")}>{value}</div>
+        <div className={cn("mt-4 text-[40px] leading-none font-medium tracking-tight tabular-nums", bad && "text-ink-red")}>{value}</div>
         {hint && <div className="mt-1.5 text-xs leading-snug text-muted-foreground">{hint}</div>}
       </CardContent>
     </Card>
@@ -47,9 +47,9 @@ function Bar({ label, value, max, color }: { label: string; value: number; max: 
 }
 
 const TIER_BAR: Record<RiskTier, string> = {
-  High: "[&>[data-slot=progress-indicator]]:bg-ios-red",
-  Medium: "[&>[data-slot=progress-indicator]]:bg-ios-orange",
-  Low: "[&>[data-slot=progress-indicator]]:bg-ios-green",
+  High: "[&>[data-slot=progress-indicator]]:bg-tone-red",
+  Medium: "[&>[data-slot=progress-indicator]]:bg-tone-orange",
+  Low: "[&>[data-slot=progress-indicator]]:bg-tone-green",
 };
 
 export default function Dashboard() {
@@ -83,17 +83,17 @@ export default function Dashboard() {
 
   return (
     <div>
-      <PageHeader title="Dashboard" sub="Where review time is going and what to unblock next.">
+      <PageHeader eyebrow="Compliance throughput" title="Dashboard" sub="Where review time is going and what to unblock next.">
         <Button variant="outline" asChild><Link href="/queue">Open queue</Link></Button>
         <Button asChild><Link href="/submit">New submission</Link></Button>
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        <Stat icon={Inbox} color="bg-ios-blue" label="Open reviews" value={String(open.length)} hint={`${waiting.length} waiting on marketing`} />
-        <Stat icon={Hourglass} color="bg-ios-red" label="Past SLA" value={String(overdue.length)} bad={overdue.length > 0} hint="24h low · 48h medium · 72h high" />
-        <Stat icon={Timer} color="bg-ios-indigo" label="Median cycle" value={cycle ? fmtDuration(cycle) : "–"} hint="Submission to final decision" />
-        <Stat icon={CircleCheck} color="bg-ios-green" label="First-pass approval" value={`${firstPassRate}%`} hint={`${firstPass} of ${decided.length} decided with no rework`} />
-        <Stat className="col-span-2 md:col-span-1" icon={Zap} color="bg-ios-orange" label="Fast-track ready" value={String(ft.length)} hint="Zero flags, low risk" />
+        <Stat icon={Inbox} color="bg-tone-rust" label="Open reviews" value={String(open.length)} hint={`${waiting.length} waiting on marketing`} />
+        <Stat icon={Hourglass} color="bg-tone-red" label="Past SLA" value={String(overdue.length)} bad={overdue.length > 0} hint="24h low · 48h medium · 72h high" />
+        <Stat icon={Timer} color="bg-tone-teal" label="Median cycle" value={cycle ? fmtDuration(cycle) : "–"} hint="Submission to final decision" />
+        <Stat icon={CircleCheck} color="bg-tone-green" label="First-pass approval" value={`${firstPassRate}%`} hint={`${firstPass} of ${decided.length} decided with no rework`} />
+        <Stat className="col-span-2 md:col-span-1" icon={Zap} color="bg-tone-indigo" label="Fast-track ready" value={String(ft.length)} hint="Zero flags, low risk" />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
@@ -134,7 +134,7 @@ export default function Dashboard() {
             <CardHeader><CardTitle>Reviewer workload</CardTitle></CardHeader>
             <CardContent className="space-y-2.5">
               {reviewers.map((r) => <Bar key={r.u.id} label={r.u.name} value={r.n} max={loadMax} />)}
-              <Bar label="Unassigned" value={unassigned} max={loadMax} color="[&>[data-slot=progress-indicator]]:bg-ios-gray" />
+              <Bar label="Unassigned" value={unassigned} max={loadMax} color="[&>[data-slot=progress-indicator]]:bg-tone-gray" />
             </CardContent>
           </Card>
         </div>

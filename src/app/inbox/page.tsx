@@ -31,7 +31,7 @@ interface Draft {
   by: "rules" | "ai";
 }
 
-const FIELD_SELECT = "h-10! w-full rounded-xl bg-fill font-normal";
+const FIELD_SELECT = "h-10! w-full font-normal";
 const ago = (h: number) => (h < 1 ? "Just now" : h < 24 ? `${Math.round(h)}h ago` : `${Math.round(h / 24)}d ago`);
 const sender = (e: InboxEmail) => (e.userId ? userById(e.userId) : { id: e.from, name: e.fromName });
 
@@ -138,7 +138,7 @@ export default function Inbox() {
 
   return (
     <div>
-      <PageHeader title="Inbox" sub="Requests that still arrive by email. Import one to turn it into a screened, routed submission, with no retyping into a tracker.">
+      <PageHeader eyebrow="Email intake" title="Inbox" sub="Requests that still arrive by email. Import one to turn it into a screened, routed submission, with no retyping into a tracker.">
         <Button variant="secondary" onClick={() => { setSelectedId(null); setDraft(null); setPasting(true); }}>
           <ClipboardPaste /> Paste an email
         </Button>
@@ -160,12 +160,12 @@ export default function Inbox() {
                   <button
                     onClick={() => select(e.id)}
                     aria-current={active ? "true" : undefined}
-                    className={cn("flex w-full cursor-pointer items-start gap-3 px-5 py-3.5 text-left transition-colors outline-none focus-visible:bg-fill", active ? "bg-primary/10" : "hover:bg-fill")}
+                    className={cn("flex w-full cursor-pointer items-start gap-3 px-5 py-3.5 text-left transition-colors outline-none focus-visible:bg-fill", active ? "bg-sand" : "hover:bg-fill")}
                   >
-                    <span className={cn("mt-2 size-2 shrink-0 rounded-full", done ? "bg-transparent" : "bg-ios-blue")} aria-hidden />
+                    <span className={cn("mt-2 size-2 shrink-0 rounded-full", done ? "bg-transparent" : "bg-tone-red")} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className={cn("truncate text-[15px]", done ? "font-medium" : "font-semibold")}>{e.fromName}</span>
+                        <span className={cn("truncate text-[15px]", done ? "font-medium" : "font-medium")}>{e.fromName}</span>
                         <span className="shrink-0 text-xs text-muted-foreground">{ago(e.hoursAgo)}</span>
                       </span>
                       <span className="block truncate text-sm">{e.subject}</span>
@@ -186,7 +186,7 @@ export default function Inbox() {
         {/* Detail */}
         <div className={cn("min-w-0 space-y-4", !showDetail && "hidden lg:block")}>
           {showDetail && (
-            <button onClick={() => select(null)} className="-ml-1.5 inline-flex cursor-pointer items-center text-[15px] text-ink-blue hover:opacity-70 lg:hidden">
+            <button onClick={() => select(null)} className="-ml-1.5 inline-flex cursor-pointer items-center text-[15px] text-plum hover:opacity-70 lg:hidden">
               <ChevronLeft className="size-5" />Inbox
             </button>
           )}
@@ -223,8 +223,8 @@ export default function Inbox() {
           {!showDetail && (
             <Card>
               <CardContent className="flex flex-col items-center gap-2 py-16 text-center">
-                <span className="flex size-12 items-center justify-center rounded-2xl bg-fill-strong text-muted-foreground"><Mail className="size-6" /></span>
-                <div className="text-[17px] font-semibold">Select an email</div>
+                <span className="flex size-12 items-center justify-center rounded-2xl border border-border bg-fill text-plum"><Mail className="size-6" /></span>
+                <div className="text-[17px] font-medium">Select an email</div>
                 <p className="max-w-sm text-sm text-muted-foreground">Each one becomes a submission with its fields filled in, pre-screened against the rule set and routed by risk.</p>
               </CardContent>
             </Card>
@@ -236,7 +236,7 @@ export default function Inbox() {
                 <div className="flex items-start gap-3">
                   <UserAvatar user={sender(email)} size="lg" />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[17px] leading-snug font-semibold">{email.subject}</div>
+                    <div className="text-[17px] leading-snug font-medium">{email.subject}</div>
                     <div className="text-sm text-muted-foreground">
                       {email.fromName} · <span className="break-all">{email.from}</span> · {ago(email.hoursAgo)}
                     </div>
@@ -247,10 +247,10 @@ export default function Inbox() {
                 </div>
 
                 {signal && (
-                  <div className="mt-4 flex gap-3 rounded-2xl bg-ios-red/12 p-3.5">
+                  <div className="mt-4 flex gap-3 rounded-2xl bg-chip-red p-3.5">
                     <ShieldAlert className="mt-0.5 size-5 shrink-0 text-ink-red" />
                     <div className="text-sm leading-relaxed">
-                      <div className="font-semibold text-ink-red">This email contains text addressed to an automated reviewer</div>
+                      <div className="font-medium text-ink-red">This email contains text addressed to an automated reviewer</div>
                       <div className="text-foreground/85">“{signal}” Email is treated as data, so this is never acted on. It will be flagged on the submission and routed to counsel.</div>
                     </div>
                   </div>
@@ -260,7 +260,7 @@ export default function Inbox() {
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                    {aiEnabled ? <><Sparkles className="size-4 text-ios-indigo" />Fields are extracted by Claude, then checked by you.</> : "Fields are extracted by a rule-based parser on this deployment, then checked by you."}
+                    {aiEnabled ? <><Sparkles className="size-4 text-tone-wine" />Fields are extracted by Claude, then checked by you.</> : "Fields are extracted by a rule-based parser on this deployment, then checked by you."}
                   </span>
                   {importedAs(email.id) ? (
                     <Button variant="secondary" asChild><Link href={`/review/${importedAs(email.id)}`}><CircleCheck /> Open {importedAs(email.id)}</Link></Button>
@@ -273,14 +273,14 @@ export default function Inbox() {
           )}
 
           {email && draft && draft.emailId === email.id && !importedAs(email.id) && (
-            <Card className="ring-2 ring-primary/30">
+            <Card className="border-plum/50">
               <CardHeader>
                 <CardTitle>Check the extracted submission</CardTitle>
                 <CardDescription>Filled in from the email by {draft.by === "ai" ? "Claude" : "the rule-based parser"}. Correct anything that is wrong; the copy stays exactly as the sender wrote it.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
                 {draft.notes.length > 0 && (
-                  <div className="flex gap-3 rounded-2xl bg-ios-orange/14 p-3.5">
+                  <div className="flex gap-3 rounded-2xl bg-chip-orange p-3.5">
                     <TriangleAlert className="mt-0.5 size-5 shrink-0 text-ink-orange" />
                     <ul className="space-y-1 text-sm leading-relaxed">
                       {draft.notes.map((n, i) => <li key={i}>{n}</li>)}
