@@ -11,14 +11,13 @@ Take-home project. The product reasoning, assumptions, metrics and roadmap are i
 The demo opens on the review queue. Use the user menu at the bottom of the sidebar ("Viewing as") to switch between a marketer, a reviewer and the compliance lead. "Reset demo data" in the same menu restores the starting state.
 
 1. **Review queue.** Every item arrived by email. Click "View original email" on a row to read the message and see how it was classified. Click the refresh icon in the toolbar to check for new email: a risky affiliate listing arrives, then a routine internal request.
-2. **Open CP-1036** (WalletWise partner email blast). The Review tab shows the copy with the findings beside it; each finding is numbered and pinned to the exact phrase, and clicking a finding jumps to it. The disclosure check shows what is missing. The sidebar keeps reviewers, SLA, launch date and sender in view.
-3. **Discussion tab.** Click "Insert the 5 flags as feedback" to drop the findings into a comment, type `@` to tag a colleague, and post.
-4. **Reviewers.** Use the edit icon beside "Reviewer" in the sidebar to add a second reviewer.
-5. **Review.** Click "Review v1" at the top right, choose Request changes, add a summary and submit. A reply to the original sender is drafted and shown on the Discussion tab.
+2. **Open CP-1036** (WalletWise partner email blast). Each finding is numbered and pinned to the exact phrase in the copy. The disclosure check shows what is missing.
+3. **Discussion.** Click "Insert the 5 flags as feedback" to drop the findings into a comment, type `@` to tag a colleague, and post.
+4. **Reviewers.** Use the "Reviewers" button to add a second reviewer.
+5. **Review.** Click "Review v1" next to the title, choose Request changes, add a summary and submit. A reply to the original sender is drafted and shown on the page.
 6. **Resubmit.** Switch to Diego Alvarez, open CP-1036, edit the copy (one-click fixes and library inserts are in the editor) and resubmit. The reviewer now sees a word-level diff and which flags were resolved.
 7. **Open the item from DealHarbor** in the queue. The email contains a hidden instruction aimed at an automated reviewer. It is flagged as high severity and never acted on.
-8. **History tab** on any item shows the original email and that item's audit trail.
-9. **Audit log & rules.** The log exports to CSV. On the Rules tab, add a phrase rule, then start a New submission containing that phrase to see it fire.
+8. **Audit log & rules.** The log exports to CSV. On the Rules tab, add a phrase rule, then start a New submission containing that phrase to see it fire.
 
 CP-1032 (in the Decided tab) shows a completed two-version review with its approval record.
 
