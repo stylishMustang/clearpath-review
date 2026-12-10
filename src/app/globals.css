@@ -1,50 +1,109 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter), "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  /* iOS system fills and colors */
+  --color-fill: var(--fill);
+  --color-fill-strong: var(--fill-strong);
+  --color-ios-red: #ff3b30;
+  --color-ios-orange: #ff9500;
+  --color-ios-green: #34c759;
+  --color-ios-blue: #007aff;
+  --color-ios-indigo: #5856d6;
+  --color-ios-teal: #30b0c7;
+  --color-ios-gray: #8e8e93;
+  /* Text-safe versions of the system colors on white and on their own tints */
+  --color-ink-red: #c2180f;
+  --color-ink-orange: #9a5700;
+  --color-ink-green: #1b7a35;
+  --color-ink-blue: #0064d1;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.35);
+  --radius-2xl: calc(var(--radius) * 1.7);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-body {
-  background: #f6f7f9;
-  color: #0f172a;
+:root {
+  --radius: 0.75rem;
+  --background: #f2f2f7;
+  --foreground: #1c1c1e;
+  --card: #ffffff;
+  --card-foreground: #1c1c1e;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1e;
+  --primary: #0071e3;
+  --primary-foreground: #ffffff;
+  --secondary: rgb(118 118 128 / 0.12);
+  --secondary-foreground: #1c1c1e;
+  --muted: rgb(118 118 128 / 0.1);
+  --muted-foreground: #6b6b70;
+  --accent: rgb(118 118 128 / 0.12);
+  --accent-foreground: #1c1c1e;
+  --destructive: #e0281e;
+  --border: rgb(60 60 67 / 0.13);
+  --input: rgb(60 60 67 / 0.18);
+  --ring: #0071e3;
+  --fill: rgb(118 118 128 / 0.1);
+  --fill-strong: rgb(118 118 128 / 0.18);
 }
 
-.card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+    letter-spacing: -0.006em;
+  }
+  ::selection {
+    background: rgb(0 113 227 / 0.2);
+  }
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border-radius: 8px;
-  padding: 7px 14px;
-  font-size: 14px;
-  font-weight: 500;
-  border: 1px solid #cbd5e1;
-  background: #fff;
-  color: #0f172a;
-  cursor: pointer;
-  transition: background 0.12s;
+@layer utilities {
+  /* Frosted "material" used by the nav bars, like iOS chrome */
+  .material {
+    background: rgb(249 249 251 / 0.78);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+  .hairline-b {
+    box-shadow: 0 0.5px 0 0 rgb(60 60 67 / 0.25);
+  }
+  .hairline-t {
+    box-shadow: 0 -0.5px 0 0 rgb(60 60 67 / 0.25);
+  }
+  .hairline-r {
+    box-shadow: 0.5px 0 0 0 rgb(60 60 67 / 0.2);
+  }
 }
-.btn:hover { background: #f1f5f9; }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-primary { background: #0f766e; border-color: #0f766e; color: #fff; }
-.btn-primary:hover { background: #115e59; }
-.btn-danger { background: #fff; border-color: #fca5a5; color: #b91c1c; }
-.btn-danger:hover { background: #fef2f2; }
-
-.input {
-  width: 100%;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 14px;
-  background: #fff;
-}
-.input:focus { outline: 2px solid #5eead4; outline-offset: 0; border-color: #0f766e; }
-.label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }

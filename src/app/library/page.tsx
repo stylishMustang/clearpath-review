@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { PageHeader } from "@/components/ui";
+import { Check, Copy } from "lucide-react";
+import { toast } from "sonner";
+import { PageHeader, Pill } from "@/components/bits";
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RULES } from "@/lib/rules";
 import { userById } from "@/lib/seed";
 import { useStore } from "@/lib/store";
 import { PRODUCT_LABEL } from "@/lib/types";
+
+const SEV_TONE = { high: "red", medium: "orange", low: "gray" } as const;
 
 export default function Library() {
   const { library, submissions, now } = useStore();
@@ -15,54 +22,58 @@ export default function Library() {
   return (
     <div>
       <PageHeader title="Approved library" sub="Language compliance has already signed off on. Reusing it means reviewers don't re-read the same disclosure every time." />
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {library.map((l) => {
           const days = Math.round((new Date(l.expires).getTime() - now) / 86400000);
           return (
-            <div key={l.id} className="card p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm font-semibold">{l.label}</div>
-                  <div className="mt-0.5 text-xs text-slate-500">
-                    <span className="font-mono">{l.id}</span> · {l.kind} · {l.products.map((p) => PRODUCT_LABEL[p]).join(", ")}
-                  </div>
+            <Card key={l.id} className="gap-3">
+              <CardHeader>
+                <CardTitle>{l.label}</CardTitle>
+                <CardDescription>
+                  <span className="font-mono text-xs">{l.id}</span> · {l.kind} · {l.products.map((p) => PRODUCT_LABEL[p]).join(", ")}
+                </CardDescription>
+                <CardAction>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => { navigator.clipboard?.writeText(l.text); setCopied(l.id); toast.success("Copied to clipboard"); setTimeout(() => setCopied(""), 1500); }}
+                  >
+                    {copied === l.id ? <Check /> : <Copy />}
+                    {copied === l.id ? "Copied" : "Copy"}
+                  </Button>
+                </CardAction>
+              </CardHeader>
+              <CardContent className="flex flex-1 flex-col gap-3">
+                <p className="flex-1 rounded-2xl bg-fill p-3.5 text-sm leading-relaxed">{l.text}</p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+                  <Pill tone={days < 0 ? "red" : days < 60 ? "orange" : "green"}>{days < 0 ? "Expired" : `Re-review in ${days} days`}</Pill>
+                  <span>Approved by {userById(l.approvedBy)?.name} on {l.approvedAt}</span>
+                  <span>Used in {uses(l.id)} asset{uses(l.id) === 1 ? "" : "s"}</span>
                 </div>
-                <button
-                  className="btn !px-2.5 !py-1 !text-xs"
-                  onClick={() => { navigator.clipboard?.writeText(l.text); setCopied(l.id); setTimeout(() => setCopied(""), 1500); }}
-                >
-                  {copied === l.id ? "Copied" : "Copy"}
-                </button>
-              </div>
-              <p className="mt-2 text-sm leading-relaxed text-slate-700">{l.text}</p>
-              <div className="mt-2 flex flex-wrap gap-x-4 text-xs text-slate-500">
-                <span>Approved by {userById(l.approvedBy)?.name} on {l.approvedAt}</span>
-                <span className={days < 60 ? "font-medium text-amber-700" : ""}>{days < 0 ? "Expired" : `Re-review due in ${days} days`}</span>
-                <span>Used in {uses(l.id)} asset{uses(l.id) === 1 ? "" : "s"}</span>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           );
         })}
       </div>
 
-      <h2 className="mb-2 mt-8 text-base font-semibold">Pre-screen rule set</h2>
-      <p className="mb-3 text-sm text-slate-600">The {RULES.length} checks that run on every draft. Compliance owns this list; each rule cites its source so flags are explainable to marketers and auditors.</p>
-      <div className="card overflow-x-auto">
-        <table className="w-full min-w-[760px] text-sm">
-          <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-            <tr><th className="px-3 py-2">Rule</th><th className="px-3 py-2">Severity</th><th className="px-3 py-2">Source</th></tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
+      <h2 className="mt-10 text-[22px] font-bold tracking-tight">Pre-screen rule set</h2>
+      <p className="mt-1 mb-4 max-w-2xl text-[15px] text-muted-foreground">The {RULES.length} checks that run on every draft. Compliance owns this list; each rule cites its source so flags are explainable to marketers and auditors.</p>
+      <Card className="overflow-hidden py-1">
+        <Table className="min-w-[760px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent"><TableHead className="pl-5">Rule</TableHead><TableHead>Severity</TableHead><TableHead className="pr-5">Source</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
             {RULES.map((r) => (
-              <tr key={r.id}>
-                <td className="px-3 py-2"><div className="font-medium">{r.title}</div><div className="text-xs text-slate-500">{r.guidance}</div></td>
-                <td className="px-3 py-2 capitalize">{r.severity}</td>
-                <td className="px-3 py-2 text-xs text-slate-600">{r.regulation}</td>
-              </tr>
+              <TableRow key={r.id}>
+                <TableCell className="pl-5"><div className="text-[15px] font-medium">{r.title}</div><div className="mt-0.5 text-[13px] text-muted-foreground">{r.guidance}</div></TableCell>
+                <TableCell><Pill tone={SEV_TONE[r.severity]} className="capitalize">{r.severity}</Pill></TableCell>
+                <TableCell className="pr-5 text-[13px] text-muted-foreground">{r.regulation}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   );
 }

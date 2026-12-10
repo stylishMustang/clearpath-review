@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { fmtDate, PageHeader } from "@/components/ui";
+import { Download, Search } from "lucide-react";
+import { toast } from "sonner";
+import { fmtDate, PageHeader, UserAvatar } from "@/components/bits";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { userById } from "@/lib/seed";
 import { useStore } from "@/lib/store";
 
@@ -19,32 +25,37 @@ export default function Audit() {
     a.download = "clearpath-review-audit-log.csv";
     a.click();
     URL.revokeObjectURL(a.href);
+    toast.success(`Exported ${rows.length} events`);
   }
 
   return (
     <div>
       <PageHeader title="Audit log" sub="Every submission, flag, comment and decision, with who and when. This is the record an examiner asks for.">
-        <input className="input !w-56" placeholder="Filter" value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn" onClick={exportCsv}>Export CSV</button>
+        <div className="relative w-full sm:w-60">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input className="h-9 rounded-full bg-fill-strong pl-9" placeholder="Filter" aria-label="Filter" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <Button variant="secondary" onClick={exportCsv}><Download /> Export CSV</Button>
       </PageHeader>
-      <div className="card overflow-x-auto">
-        <table className="w-full min-w-[760px] text-sm">
-          <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
-            <tr><th className="px-3 py-2">When</th><th className="px-3 py-2">Asset</th><th className="px-3 py-2">Actor</th><th className="px-3 py-2">Action</th><th className="px-3 py-2">Detail</th></tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
+      <Card className="overflow-hidden py-1">
+        <Table className="min-w-[760px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent"><TableHead className="pl-5">When</TableHead><TableHead>Asset</TableHead><TableHead>Actor</TableHead><TableHead>Action</TableHead><TableHead className="pr-5">Detail</TableHead></TableRow>
+          </TableHeader>
+          <TableBody>
             {rows.slice(0, 300).map((e) => (
-              <tr key={e.id}>
-                <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">{fmtDate(e.at)}</td>
-                <td className="px-3 py-2"><Link className="font-mono text-xs text-teal-700 hover:underline" href={`/review/${e.submissionId}`}>{e.submissionId}</Link></td>
-                <td className="whitespace-nowrap px-3 py-2">{userById(e.actorId)?.name}</td>
-                <td className="whitespace-nowrap px-3 py-2 font-medium">{e.action}</td>
-                <td className="px-3 py-2 text-slate-600">{e.detail}</td>
-              </tr>
+              <TableRow key={e.id}>
+                <TableCell className="pl-5 text-[13px] whitespace-nowrap text-muted-foreground">{fmtDate(e.at)}</TableCell>
+                <TableCell className="whitespace-nowrap"><Link className="font-mono text-[13px] text-ink-blue hover:underline" href={`/review/${e.submissionId}`}>{e.submissionId}</Link></TableCell>
+                <TableCell className="whitespace-nowrap"><span className="flex items-center gap-2"><UserAvatar user={userById(e.actorId)} size="sm" />{userById(e.actorId)?.name}</span></TableCell>
+                <TableCell className="font-medium whitespace-nowrap">{e.action}</TableCell>
+                <TableCell className="pr-5 text-[13px] text-foreground/75">{e.detail}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+            {!rows.length && <TableRow className="hover:bg-transparent"><TableCell colSpan={5} className="py-12 text-center text-muted-foreground">No events match.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   );
 }

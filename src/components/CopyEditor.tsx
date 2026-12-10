@@ -1,9 +1,14 @@
 "use client";
 
-import { FlagCard, TierBadge } from "@/components/ui";
+import { Check, CircleCheck, Plus } from "lucide-react";
+import { FlagCard, TierBadge } from "@/components/bits";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { riskTier, screen, SLA_HOURS } from "@/lib/rules";
 import { useStore } from "@/lib/store";
 import type { Channel, Product } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export interface CopyValue {
   headline: string;
@@ -33,20 +38,20 @@ export function CopyEditor({
   const hasText = (value.headline + value.body).trim().length > 0;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-5">
+    <div className="grid gap-6 lg:grid-cols-5">
       <div className="space-y-4 lg:col-span-3">
-        <div>
-          <label className="label" htmlFor="headline">Headline / subject line</label>
-          <input id="headline" className="input" value={value.headline} onChange={(e) => set({ headline: e.target.value })} placeholder="e.g. One payment. One fixed rate." />
+        <div className="space-y-1.5">
+          <Label htmlFor="headline">Headline / subject line</Label>
+          <Input id="headline" value={value.headline} onChange={(e) => set({ headline: e.target.value })} placeholder="e.g. One payment. One fixed rate." />
         </div>
-        <div>
-          <label className="label" htmlFor="body">Body copy / script</label>
-          <textarea id="body" className="input min-h-32" value={value.body} onChange={(e) => set({ body: e.target.value })} placeholder="Paste the customer-facing copy exactly as it will run." />
+        <div className="space-y-1.5">
+          <Label htmlFor="body">Body copy / script</Label>
+          <Textarea id="body" className="min-h-32" value={value.body} onChange={(e) => set({ body: e.target.value })} placeholder="Paste the customer-facing copy exactly as it will run." />
         </div>
-        <div>
-          <label className="label" htmlFor="disclosures">Disclosures / footer</label>
-          <textarea id="disclosures" className="input min-h-24" value={value.disclosures} onChange={(e) => set({ disclosures: e.target.value })} placeholder="Add pre-approved disclosures from the library below, or paste your own." />
-          <div className="mt-2 flex flex-wrap gap-1.5">
+        <div className="space-y-1.5">
+          <Label htmlFor="disclosures">Disclosures / footer</Label>
+          <Textarea id="disclosures" className="min-h-24" value={value.disclosures} onChange={(e) => set({ disclosures: e.target.value })} placeholder="Add pre-approved disclosures from the library below, or paste your own." />
+          <div className="flex flex-wrap gap-1.5 pt-1">
             {items.map((l) => {
               const on = value.disclosures.includes(l.text);
               return (
@@ -54,42 +59,50 @@ export function CopyEditor({
                   key={l.id}
                   type="button"
                   title={l.text}
+                  aria-pressed={on}
                   onClick={() =>
                     on
                       ? set({ disclosures: value.disclosures.replace(l.text, "").replace(/\s{2,}/g, " ").trim(), libraryIds: value.libraryIds.filter((x) => x !== l.id) })
                       : set({ disclosures: `${value.disclosures} ${l.text}`.trim(), libraryIds: [...value.libraryIds, l.id] })
                   }
-                  className={`rounded-full border px-2.5 py-1 text-xs ${on ? "border-teal-600 bg-teal-50 font-medium text-teal-800" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-medium transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]",
+                    on ? "bg-primary text-white" : "bg-primary/10 text-ink-blue hover:bg-primary/16",
+                  )}
                 >
-                  {on ? "✓ " : "+ "}{l.label}
+                  {on ? <Check className="size-3.5" strokeWidth={3} /> : <Plus className="size-3.5" strokeWidth={2.5} />}
+                  {l.label}
                 </button>
               );
             })}
           </div>
         </div>
-        <div>
-          <label className="label" htmlFor="url">Landing page URL</label>
-          <input id="url" className="input" value={value.landingUrl} onChange={(e) => set({ landingUrl: e.target.value })} placeholder="https://" />
+        <div className="space-y-1.5">
+          <Label htmlFor="url">Landing page URL</Label>
+          <Input id="url" value={value.landingUrl} onChange={(e) => set({ landingUrl: e.target.value })} placeholder="https://" />
         </div>
       </div>
 
       <div className="lg:col-span-2">
-        <div className="card sticky top-20 p-4">
+        <div className="sticky top-20 rounded-3xl bg-background p-4 lg:top-6">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Live pre-screen</h3>
+            <h3 className="text-[17px] font-semibold tracking-tight">Live pre-screen</h3>
             {hasText && <TierBadge tier={tier} />}
           </div>
           {!hasText ? (
-            <p className="mt-2 text-sm text-slate-500">Start typing. Copy is checked against {`ClearPath's`} rule set as you write, so you can fix issues before a reviewer sees them.</p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Start typing. Copy is checked against {`ClearPath's`} rule set as you write, so you can fix issues before a reviewer sees them.</p>
           ) : (
             <>
-              <p className="mt-1 text-xs text-slate-500">
-                {flags.length === 0
-                  ? "No issues found. Eligible for fast-track approval."
-                  : `${flags.length} issue${flags.length > 1 ? "s" : ""} to fix. `}
+              <p className="mt-1 text-[13px] text-muted-foreground">
+                {flags.length === 0 ? "" : `${flags.length} issue${flags.length > 1 ? "s" : ""} to fix. `}
                 Expected review SLA: {SLA_HOURS[tier]}h{tier === "High" ? " (routes to counsel)" : ""}.
               </p>
-              <div className="mt-3 max-h-[60vh] space-y-2 overflow-y-auto">
+              {flags.length === 0 && (
+                <div className="mt-3 flex items-center gap-2 rounded-2xl bg-ios-green/14 p-3.5 text-sm font-medium text-ink-green">
+                  <CircleCheck className="size-5" /> No issues found{tier === "Low" ? ". Eligible for fast-track approval." : "."}
+                </div>
+              )}
+              <div className="mt-3 max-h-[60vh] space-y-2 overflow-y-auto [&>div]:bg-card">
                 {flags.map((f) => <FlagCard key={f.ruleId} flag={f} />)}
               </div>
             </>

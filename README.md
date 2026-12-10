@@ -16,7 +16,7 @@ Take-home project. Product reasoning, assumptions, metrics and roadmap are in [P
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind
+- Next.js (App Router) + TypeScript + Tailwind, with shadcn/ui components (Radix) themed to an iOS-style look
 - State: React context persisted to `localStorage`, seeded with demo data (no backend needed)
 - Rules engine: `src/lib/rules.ts`, 17 explainable checks, each citing its regulation
 - Optional AI second review: `src/app/api/ai-review/route.ts` using the Anthropic SDK (`claude-opus-5-5`, structured output). Disabled unless `ANTHROPIC_API_KEY` is set.

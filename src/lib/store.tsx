@@ -206,7 +206,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [data, user, now, mutate]);
 
   if (!store) {
-    return <div className="flex flex-1 items-center justify-center text-sm text-slate-500">Loading workspace…</div>;
+    return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading workspace…</div>;
   }
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }
