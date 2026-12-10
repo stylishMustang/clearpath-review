@@ -418,7 +418,7 @@ export default function Review() {
 
         {/* Review side */}
         <div className="space-y-4 lg:col-span-2">
-          {showReview ? (
+          {showReview && (
             <>
           <Card>
             <CardHeader>
@@ -467,14 +467,6 @@ export default function Review() {
             )}
           </Card>
             </>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Review not started</CardTitle>
-                <CardDescription>Read the copy first. Starting the review shows the automated findings and lets you suggest changes to the wording.</CardDescription>
-              </CardHeader>
-              <CardContent><Button onClick={() => setReviewing(true)}><Play />Start review</Button></CardContent>
-            </Card>
           )}
 
           {match && (
