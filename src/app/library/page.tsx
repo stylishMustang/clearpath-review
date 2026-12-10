@@ -7,12 +7,9 @@ import { PageHeader, Pill } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { RULES } from "@/lib/rules";
 import { userById } from "@/lib/seed";
 import { useStore } from "@/lib/store";
 import { PRODUCT_LABEL } from "@/lib/types";
-
-const SEV_TONE = { high: "red", medium: "orange", low: "gray" } as const;
 
 export default function Library() {
   const { library, submissions, now } = useStore();
@@ -61,26 +58,6 @@ export default function Library() {
                 </TableRow>
               );
             })}
-          </TableBody>
-        </Table>
-      </Card>
-
-      <div className="eyebrow mt-12">Policy</div>
-      <h2 className="mt-2 text-[28px] font-medium">Pre-screen rule set</h2>
-      <p className="mt-1 mb-4 max-w-2xl text-[15px] text-muted-foreground">The {RULES.length} checks that run on every draft. Compliance owns this list; each rule cites its source so flags are explainable to marketers and auditors.</p>
-      <Card className="overflow-hidden py-1">
-        <Table className="min-w-[760px]">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent"><TableHead className="pl-5">Rule</TableHead><TableHead>Severity</TableHead><TableHead className="pr-5">Source</TableHead></TableRow>
-          </TableHeader>
-          <TableBody>
-            {RULES.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell className="pl-5"><div className="text-[15px] font-medium">{r.title}</div><div className="mt-0.5 text-[13px] text-muted-foreground">{r.guidance}</div></TableCell>
-                <TableCell><Pill tone={SEV_TONE[r.severity]} className="capitalize">{r.severity}</Pill></TableCell>
-                <TableCell className="pr-5 text-[13px] text-muted-foreground">{r.regulation}</TableCell>
-              </TableRow>
-            ))}
           </TableBody>
         </Table>
       </Card>

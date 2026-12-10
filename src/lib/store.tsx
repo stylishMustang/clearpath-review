@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { riskTier, routeTo, screen, similarity, SLA_HOURS } from "./rules";
+import { riskTier, routeTo, screen, setCustomRules, similarity, SLA_HOURS } from "./rules";
 import { INBOX, parseEmail, type InboxEmail } from "./inbox";
 import { buildSeed, USERS, type SeedData } from "./seed";
-import type { AIResult, Channel, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
+import type { AIResult, Channel, CustomRule, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
 
 // Bump when the stored shape changes so old browser data is replaced by a fresh seed.
 const KEY = "clearpath-review-v3";
@@ -38,6 +38,8 @@ interface Store extends SeedData {
   decide: (ids: string[], decision: "approved" | "rejected" | "changes_requested", note?: string) => void;
   comment: (id: string, text: string) => void;
   attachAI: (id: string, ai: AIResult) => void;
+  addRule: (r: Pick<CustomRule, "title" | "severity" | "phrases" | "guidance" | "regulation">) => void;
+  removeRule: (id: string) => void;
   reset: () => void;
 }
 
@@ -163,6 +165,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setNow(Date.now());
   }, []);
 
+  // The rule engine reads added rules from module state; keep it in step before anything screens copy.
+  setCustomRules(data?.customRules ?? []);
+
   const store = useMemo<Store | null>(() => {
     if (!data) return null;
     return {
@@ -265,6 +270,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (!s) return;
           s.versions[s.versions.length - 1].ai = ai;
           log("system", id, "AI second review", `${ai.issues.length} issue(s) via ${ai.model}`);
+        }),
+      addRule: (r) =>
+        mutate((d, log) => {
+          const rule: CustomRule = { ...r, id: `CUSTOM-${Date.now()}`, createdBy: user.id, createdAt: new Date().toISOString() };
+          d.customRules = [...(d.customRules ?? []), rule];
+          log(user.id, "Rules", "Rule added", `${rule.title} (${rule.severity}): flags “${rule.phrases.join("”, “")}”`);
+        }),
+      removeRule: (id) =>
+        mutate((d, log) => {
+          const rule = d.customRules?.find((x) => x.id === id);
+          if (!rule) return;
+          d.customRules = d.customRules!.filter((x) => x.id !== id);
+          log(user.id, "Rules", "Rule removed", rule.title);
         }),
       reset: () => {
         localStorage.removeItem(KEY);

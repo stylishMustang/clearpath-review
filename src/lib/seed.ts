@@ -1,5 +1,5 @@
 import { screen } from "./rules";
-import type { AuditEvent, Channel, LibraryItem, Product, Status, Submission, User, Version } from "./types";
+import type { AuditEvent, CustomRule, Channel, LibraryItem, Product, Status, Submission, User, Version } from "./types";
 
 export const USERS: User[] = [
   { id: "u-priya", name: "Priya Shah", title: "Growth Marketing Manager", role: "marketer" },
@@ -503,6 +503,8 @@ const DRAFTS: Draft[] = [
 ];
 
 export interface SeedData {
+  /** Rules added in the app (absent in older saved data). */
+  customRules?: CustomRule[];
   submissions: Submission[];
   audit: AuditEvent[];
   library: LibraryItem[];

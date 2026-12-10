@@ -90,6 +90,18 @@ export interface Submission {
   source?: EmailSource;
 }
 
+/** A phrase rule added by compliance in the app. Fires when any phrase appears in the headline or body. */
+export interface CustomRule {
+  id: string;
+  title: string;
+  severity: Severity;
+  phrases: string[];
+  guidance: string;
+  regulation: string;
+  createdBy: string;
+  createdAt: string;
+}
+
 export interface EmailSource {
   emailId: string;
   fromName: string;

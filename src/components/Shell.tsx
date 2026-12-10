@@ -34,7 +34,7 @@ const NAV = [
   { href: "/queue", label: "Review queue", short: "Queue", icon: Inbox, tab: true },
   { href: "/submit", label: "New submission", short: "New", icon: SquarePen, tab: true },
   { href: "/library", label: "Approved library", short: "Library", icon: BookCheck, tab: true },
-  { href: "/audit", label: "Audit log", short: "Audit", icon: ScrollText, tab: true },
+  { href: "/audit", label: "Audit log & rules", short: "Audit", icon: ScrollText, tab: true },
 ];
 
 const ROLE_LABEL = { marketer: "Marketing", reviewer: "Compliance", lead: "Compliance lead" } as const;

@@ -1,5 +1,5 @@
 import { injectionHit } from "./inbox";
-import type { Channel, Flag, Product, RiskTier, Severity } from "./types";
+import type { Channel, Flag, Product, RiskTier, Severity, CustomRule } from "./types";
 
 /**
  * Deterministic pre-screen. Every rule is explainable: it names the regulation,
@@ -289,6 +289,12 @@ export const RULES: Rule[] = [
   },
 ];
 
+let custom: CustomRule[] = [];
+/** Rules added in the app. The store keeps this in step with saved data. */
+export function setCustomRules(list: CustomRule[]) {
+  custom = list;
+}
+
 export function screen(input: ScreenInput): Flag[] {
   const ad = `${input.headline}\n${input.body}`;
   const all = `${ad}\n${input.disclosures}`;
@@ -310,6 +316,12 @@ export function screen(input: ScreenInput): Flag[] {
         libraryIds: r.library,
       });
     }
+  }
+  for (const r of custom) {
+    const phrases = r.phrases.filter(Boolean).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!phrases.length) continue;
+    const hit = find(ad, new RegExp(phrases.join("|"), "i"));
+    if (hit) flags.push({ ruleId: r.id, severity: r.severity, title: r.title, regulation: r.regulation, guidance: r.guidance, excerpt: hit.excerpt, match: hit.match });
   }
   const order: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
   return flags.sort((a, b) => order[a.severity] - order[b.severity]);
