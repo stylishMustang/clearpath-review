@@ -1,4 +1,4 @@
-import { screen } from "./rules";
+import { riskTier, screen } from "./rules";
 import type { AuditEvent, CustomRule, EmailSource, Channel, LibraryItem, Product, Status, Submission, User, Version } from "./types";
 
 export const USERS: User[] = [
@@ -12,6 +12,8 @@ export const USERS: User[] = [
 ];
 
 export const SYSTEM_USER: User = { id: "system", name: "ClearPath Review", title: "Automation", role: "lead" };
+
+export const emailOf = (u: User) => `${u.name.toLowerCase().replace(/\s+/g, ".")}@clearpath.example`;
 
 export const userById = (id?: string): User | undefined =>
   id === "system" ? SYSTEM_USER : USERS.find((u) => u.id === id);
@@ -546,6 +548,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
   const log = (agoH: number, actorId: string, submissionId: string, action: string, detail: string) =>
     audit.push({ id: `evt-${++a}`, at: iso(agoH), actorId, submissionId, action, detail });
 
+  let turn = 0;
   const submissions: Submission[] = DRAFTS.map((d) => {
     const versions: Version[] = d.versions.map((v, idx) => ({
       n: idx + 1,
@@ -560,7 +563,10 @@ export function buildSeed(now: number = Date.now()): SeedData {
       log(d.versions[idx].agoH, d.submitter, d.id, idx === 0 ? "Submitted" : `Resubmitted v${v.n}`, d.title);
       log(d.versions[idx].agoH, "system", d.id, "Pre-screen", `${v.flags.length} flag(s) on v${v.n}`);
     });
-    if (d.assignee) log(d.ageH - 1, "system", d.id, "Routed", `Assigned to ${userById(d.assignee)?.name}`);
+    // Every item gets a reviewer on arrival: counsel for high risk, analysts in turn otherwise.
+    const tier = riskTier(versions[versions.length - 1].flags, d.product, d.channel);
+    const assignee = d.assignee ?? (tier === "High" ? "u-sam" : ["u-jordan", "u-nadia"][turn++ % 2]);
+    log(d.ageH - 1, "system", d.id, "Routed", `${tier} risk → ${userById(assignee)?.name}`);
     (d.comments ?? []).forEach((c) => log(c.agoH, c.by, d.id, "Comment", c.text));
     if (d.status === "changes_requested" && d.comments?.length)
       log(d.comments[0].agoH, d.comments[0].by, d.id, "Changes requested", `v${d.versions.length}`);
@@ -573,7 +579,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
       channel: d.channel,
       affiliate: d.affiliate,
       submitterId: d.submitter,
-      assigneeId: d.assignee,
+      assigneeId: assignee,
       launchDate: new Date(now + d.launchInDays * 24 * H).toISOString().slice(0, 10),
       createdAt: iso(d.ageH),
       status: d.status,

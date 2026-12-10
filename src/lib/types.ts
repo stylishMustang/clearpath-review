@@ -69,6 +69,8 @@ export interface Comment {
   at: string;
   text: string;
   version: number;
+  /** Users tagged with @Name in the text. */
+  mentions?: string[];
 }
 
 export interface Submission {
@@ -90,6 +92,17 @@ export interface Submission {
   source?: EmailSource;
   /** Replies to the original sender, one per decision. Sending is simulated in the demo. */
   replies?: EmailReply[];
+  /** Internal notifications (tagged in a comment, assigned as reviewer). Sending is simulated in the demo. */
+  notices?: EmailNotice[];
+}
+
+export interface EmailNotice {
+  at: string;
+  kind: "mention" | "assigned";
+  toId: string;
+  to: string;
+  subject: string;
+  body: string;
 }
 
 export interface EmailReply {

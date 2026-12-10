@@ -3,11 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { riskTier, routeTo, screen, setCustomRules, similarity, SLA_HOURS } from "./rules";
 import { INBOX, parseEmail, type InboxEmail } from "./inbox";
-import { buildSeed, USERS, type SeedData } from "./seed";
+import { buildSeed, emailOf, USERS, type SeedData } from "./seed";
 import type { AIResult, Channel, CustomRule, EmailReply, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
 
 // Bump when the stored shape changes so old browser data is replaced by a fresh seed.
-const KEY = "clearpath-review-v4";
+const KEY = "clearpath-review-v5";
 const USER_KEY = "clearpath-review-user";
 
 export interface NewSubmission {
@@ -258,9 +258,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         mutate((d, log) => {
           const s = d.submissions.find((x) => x.id === id);
           if (!s) return;
-          s.assigneeId = assigneeId ?? user.id;
-          if (s.status === "submitted") s.status = "in_review";
-          log(user.id, id, "Assigned", `To ${USERS.find((u) => u.id === s.assigneeId)?.name}`);
+          const from = USERS.find((u) => u.id === s.assigneeId);
+          const to = USERS.find((u) => u.id === (assigneeId ?? user.id));
+          if (!to || to.id === from?.id) return;
+          s.assigneeId = to.id;
+          log(user.id, id, from ? "Reassigned" : "Assigned", `${from ? `${from.name} → ` : "To "}${to.name}`);
+          if (to.id !== user.id) {
+            const at = new Date().toISOString();
+            s.notices = [...(s.notices ?? []), {
+              at, kind: "assigned", toId: to.id, to: emailOf(to),
+              subject: `${user.name} asked you to review ${s.id}: ${s.title}`,
+              body: `${user.name} assigned you as reviewer on “${s.title}” (${s.id}).${from ? ` It was previously with ${from.name}.` : ""}`,
+            }];
+            log("system", id, "Reviewer notified", `Email to ${to.name} <${emailOf(to)}> (simulated send)`);
+          }
         }),
       decide: (ids, decision, note) =>
         mutate((d, log) => {
@@ -288,8 +299,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         mutate((d, log) => {
           const s = d.submissions.find((x) => x.id === id);
           if (!s) return;
-          s.comments.push({ id: `${id}-c${Date.now()}`, authorId: user.id, at: new Date().toISOString(), text, version: s.versions.length });
+          const at = new Date().toISOString();
+          const mentions = USERS.filter((u) => u.id !== user.id && text.includes(`@${u.name}`));
+          s.comments.push({ id: `${id}-c${Date.now()}`, authorId: user.id, at, text, version: s.versions.length, mentions: mentions.map((u) => u.id) });
           log(user.id, id, "Comment", text);
+          for (const u of mentions) {
+            s.notices = [...(s.notices ?? []), {
+              at, kind: "mention", toId: u.id, to: emailOf(u),
+              subject: `${user.name} mentioned you on ${s.id}: ${s.title}`,
+              body: text,
+            }];
+            log("system", id, "Mention emailed", `To ${u.name} <${emailOf(u)}> (simulated send)`);
+          }
         }),
       attachAI: (id, ai) =>
         mutate((d, log) => {

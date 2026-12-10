@@ -112,3 +112,11 @@ There is no separate inbox to work through. Each email is turned into a queue it
 ## Decisions go back to the sender by email
 
 Every decision (approve, request changes, reject) drafts a reply to the person who sent the original email, with the reviewer's note and, when changes are needed, the numbered list of issues and how to fix each. The reply is stored on the item and logged in the audit trail. In the demo the send is simulated; production would send it through the same mailbox connection used for intake, and a reply with revised copy would become the next version.
+
+## Assignment, reassignment and mentions
+
+Every item is assigned on arrival: high risk goes to counsel, everything else to the analyst with the fewest open items. Nobody has to claim work. A reviewer or lead can reassign an item from its review page when someone else is better placed to review it; the change is logged and the new reviewer is notified. In the discussion, typing @ tags a colleague, who is notified with the comment. This is the same pattern as reviewing a pull request. Notifications are simulated in the demo.
+
+## How email would be fetched in production
+
+The demo has no mailbox connection; sample emails are loaded with the demo data. In production the review mailbox would push a notification when a message arrives (Gmail and Microsoft 365 both support this), so an email becomes a queue item within seconds, with a sweep every few minutes as a safety net. A reply on an existing thread attaches to that item as a comment or new version; a new message with copy becomes a new item; anything the parser cannot read with confidence goes to a short triage list for a person, so nothing is dropped or guessed.

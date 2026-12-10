@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Mail, OctagonAlert, Search, Sparkles, Zap } from "lucide-react";
-import { toast } from "sonner";
 import { Pill, SlaChip, StatusBadge, TierBadge, UserAvatar, fmtDate } from "@/components/bits";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { injectionSignal } from "@/lib/inbox";
@@ -21,7 +20,7 @@ type Tab = "open" | "changes" | "decided";
 const TABS: [Tab, string][] = [["open", "Open"], ["changes", "With marketing"], ["decided", "Decided"]];
 
 export default function Queue() {
-  const { submissions, now, user, claim } = useStore();
+  const { submissions, now, user } = useStore();
   const [emailId, setEmailId] = useState<string | null>(null);
   const shown = submissions.find((s) => s.id === emailId);
   const isMarketer = user.role === "marketer";
@@ -129,8 +128,6 @@ export default function Queue() {
                   <TableCell className="whitespace-nowrap">
                     {reviewer ? (
                       <span className="flex items-center gap-2"><UserAvatar user={reviewer} size="sm" />{reviewer.name}</span>
-                    ) : !isMarketer ? (
-                      <Button variant="secondary" size="xs" onClick={() => { claim(s.id); toast.success(`${s.id} assigned to you`); }}>Claim</Button>
                     ) : <span className="text-muted-foreground">Unassigned</span>}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BadgeCheck, ChevronLeft, CircleCheck, Mail, Send, Sparkles, Zap } from "lucide-react";
+import { AtSign, BadgeCheck, Bell, ChevronLeft, CircleCheck, Mail, Send, Sparkles, UserRoundPen, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { CopyEditor, type CopyValue } from "@/components/CopyEditor";
 import { disclosureStates, FlagCard, fmtDate, Marked, Pill, SectionLabel, SlaChip, StatusBadge, TierBadge, UserAvatar } from "@/components/bits";
@@ -15,7 +15,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { wordDiff } from "@/lib/rules";
-import { userById } from "@/lib/seed";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { USERS, userById } from "@/lib/seed";
 import { dueAt, fastTrack, isOpen, latest, precedent, tierOf, useStore } from "@/lib/store";
 import { CHANNEL_LABEL, PRODUCT_LABEL, type AIResult } from "@/lib/types";
 
@@ -136,8 +137,22 @@ export default function Review() {
             <div className="font-medium">{userById(s.assigneeId)?.name ?? "Unassigned"}</div>
             {isOpen(s) && <SlaChip due={dueAt(s)} now={now} />}
           </div>
-          {canReview && isOpen(s) && s.assigneeId !== user.id && (
-            <Button variant="secondary" size="sm" onClick={() => { store.claim(s.id); toast.success(`${s.id} assigned to you`); }}>Assign to me</Button>
+          {canReview && isOpen(s) && (
+            <Select
+              value=""
+              onValueChange={(uid) => {
+                store.claim(s.id, uid);
+                const to = userById(uid);
+                toast.success(`${s.id} reassigned to ${uid === user.id ? "you" : to?.name}`, { description: uid === user.id ? undefined : `${to?.name} was notified by email.` });
+              }}
+            >
+              <SelectTrigger size="sm" aria-label="Reassign reviewer"><UserRoundPen className="size-4" /><SelectValue placeholder="Reassign" /></SelectTrigger>
+              <SelectContent align="end">
+                {USERS.filter((u) => u.role !== "marketer" && u.id !== s.assigneeId).map((u) => (
+                  <SelectItem key={u.id} value={u.id}>{u.id === user.id ? `${u.name} (me)` : u.name} · {u.title}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
         </div>
       </div>
@@ -221,13 +236,23 @@ export default function Review() {
                     <UserAvatar user={userById(c.authorId)} size="sm" className="mt-5" />
                     <div className={mine ? "flex max-w-[85%] flex-col items-end" : "flex max-w-[85%] flex-col items-start"}>
                       <div className="mb-1 px-1 text-[11px] text-muted-foreground">{userById(c.authorId)?.name} · {fmtDate(c.at)} · v{c.version}</div>
-                      <div className={mine ? "rounded-2xl bg-plum px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-bone" : "rounded-2xl bg-fill-strong px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap"}>{c.text}</div>
+                      <div className={mine ? "rounded-2xl bg-plum px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-bone" : "rounded-2xl bg-fill-strong px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap"}><Mentions text={c.text} /></div>
                     </div>
                   </div>
                 );
               })}
               {!s.comments.length && <div className="text-sm text-muted-foreground">No comments yet.</div>}
             </div>
+            {!!s.notices?.length && (
+              <ul className="mt-4 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+                {s.notices.map((n) => (
+                  <li key={n.at + n.toId + n.kind} className="flex items-center gap-1.5">
+                    <Bell className="size-3 shrink-0" />
+                    <span>{userById(n.toId)?.name} was emailed ({n.kind === "mention" ? "tagged in a comment" : "assigned as reviewer"}) · {fmtDate(n.at)} · simulated</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             <CommentBox onSend={(t) => store.comment(s.id, t)} />
             </CardContent>
           </Card>
@@ -396,12 +421,48 @@ export default function Review() {
   );
 }
 
+/** Comment text with @Name tags highlighted. */
+function Mentions({ text }: { text: string }) {
+  const names = USERS.map((u) => `@${u.name}`);
+  const parts = text.split(new RegExp(`(${names.join("|")})`, "g"));
+  return <>{parts.map((p, i) => (names.includes(p) ? <span key={i} className="rounded bg-chip-blue px-1 font-medium text-ink-blue">{p}</span> : p))}</>;
+}
+
+/** Comment field. Typing @ opens a list of people; tagged people are notified by email. */
 function CommentBox({ onSend }: { onSend: (t: string) => void }) {
   const [t, setT] = useState("");
+  const m = t.match(/@([\w ]*)$/);
+  const options = m ? USERS.filter((u) => u.name.toLowerCase().startsWith(m[1].toLowerCase())).slice(0, 6) : [];
+  const pick = (name: string) => setT(t.replace(/@([\w ]*)$/, `@${name} `));
+  const tagged = USERS.filter((u) => t.includes(`@${u.name}`));
   return (
-    <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (t.trim()) { onSend(t.trim()); setT(""); } }}>
-      <Input placeholder="Add a comment" aria-label="Add a comment" value={t} onChange={(e) => setT(e.target.value)} />
-      <Button size="icon" className="size-10" disabled={!t.trim()} aria-label="Send comment"><Send /></Button>
+    <form
+      className="relative mt-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (options.length) return pick(options[0].name);
+        if (t.trim()) { onSend(t.trim()); setT(""); }
+      }}
+    >
+      {options.length > 0 && (
+        <ul className="absolute bottom-full left-0 z-10 mb-1 w-72 overflow-hidden rounded-xl border border-border bg-popover py-1 shadow-[0_12px_32px_-8px_rgb(10_20_55/0.22)]" role="listbox" aria-label="People to tag">
+          {options.map((u, i) => (
+            <li key={u.id}>
+              <button type="button" role="option" aria-selected={i === 0} onClick={() => pick(u.name)} className={`flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-fill ${i === 0 ? "bg-fill" : ""}`}>
+                <UserAvatar user={u} size="sm" />
+                <span className="min-w-0 flex-1 truncate">{u.name}</span>
+                <span className="truncate text-xs text-muted-foreground">{u.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" size="icon" className="size-10" aria-label="Tag someone" onClick={() => setT(`${t}${t && !t.endsWith(" ") ? " " : ""}@`)}><AtSign /></Button>
+        <Input placeholder="Add a comment. Type @ to tag someone" aria-label="Add a comment" value={t} onChange={(e) => setT(e.target.value)} />
+        <Button size="icon" className="size-10" disabled={!t.trim()} aria-label="Send comment"><Send /></Button>
+      </div>
+      {tagged.length > 0 && <p className="mt-1.5 text-xs text-muted-foreground">{tagged.map((u) => u.name).join(", ")} will be notified by email.</p>}
     </form>
   );
 }
