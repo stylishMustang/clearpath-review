@@ -115,7 +115,7 @@ Every decision (approve, request changes, reject) drafts a reply to the person w
 
 ## Assignment, reassignment and mentions
 
-Every item is assigned on arrival: high risk goes to counsel, everything else to the analyst with the fewest open items. Nobody has to claim work. A reviewer or lead can reassign an item from its review page when someone else is better placed to review it; the change is logged and the new reviewer is notified. In the discussion, typing @ tags a colleague, who is notified with the comment. This is the same pattern as reviewing a pull request. Notifications are simulated in the demo.
+Every item is assigned on arrival: high risk goes to counsel, everything else to the analyst with the fewest open items. Nobody has to claim work. A reviewer or lead can add or remove reviewers from the review page, so an item can have several reviewers (for example an analyst and counsel) or be handed to someone better placed; each change is logged and anyone added is notified. In the discussion, typing @ tags a colleague, who is notified with the comment. This is the same pattern as reviewing a pull request. Notifications are simulated in the demo.
 
 ## How email would be fetched in production
 

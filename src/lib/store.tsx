@@ -35,6 +35,8 @@ interface Store extends SeedData {
   ingestEmail: (e: InboxEmail) => string;
   resubmit: (id: string, v: Pick<Version, "headline" | "body" | "disclosures" | "landingUrl"> & { libraryIds: string[] }) => void;
   claim: (id: string, assigneeId?: string) => void;
+  /** Add or remove a reviewer. The first reviewer is the primary owner; at least one always remains. */
+  toggleReviewer: (id: string, userId: string) => void;
   decide: (ids: string[], decision: "approved" | "rejected" | "changes_requested", note?: string) => void;
   comment: (id: string, text: string) => void;
   attachAI: (id: string, ai: AIResult) => void;
@@ -116,6 +118,9 @@ function seedWithEmail(): SeedData {
   d.audit.sort((a, b) => (a.at < b.at ? 1 : -1));
   return d;
 }
+
+/** Everyone reviewing an item, primary owner first. */
+export const reviewersOf = (s: Submission): string[] => [...(s.assigneeId ? [s.assigneeId] : []), ...(s.coReviewers ?? [])];
 
 export const latest = (s: Submission): Version => s.versions[s.versions.length - 1];
 export const tierOf = (s: Submission): RiskTier => riskTier(latest(s).flags, s.product, s.channel);
@@ -271,6 +276,33 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               body: `${user.name} assigned you as reviewer on “${s.title}” (${s.id}).${from ? ` It was previously with ${from.name}.` : ""}`,
             }];
             log("system", id, "Reviewer notified", `Email to ${to.name} <${emailOf(to)}> (simulated send)`);
+          }
+        }),
+      toggleReviewer: (id, userId) =>
+        mutate((d, log) => {
+          const s = d.submissions.find((x) => x.id === id);
+          const u = USERS.find((x) => x.id === userId);
+          if (!s || !u) return;
+          const current = reviewersOf(s);
+          if (current.includes(userId)) {
+            if (current.length === 1) return;
+            const rest = current.filter((x) => x !== userId);
+            s.assigneeId = rest[0];
+            s.coReviewers = rest.slice(1);
+            log(user.id, id, "Reviewer removed", u.name);
+            return;
+          }
+          if (!s.assigneeId) s.assigneeId = userId;
+          else s.coReviewers = [...(s.coReviewers ?? []), userId];
+          log(user.id, id, "Reviewer added", u.name);
+          if (userId !== user.id) {
+            const at = new Date().toISOString();
+            s.notices = [...(s.notices ?? []), {
+              at, kind: "assigned", toId: u.id, to: emailOf(u),
+              subject: `${user.name} asked you to review ${s.id}: ${s.title}`,
+              body: `${user.name} added you as a reviewer on “${s.title}” (${s.id}).`,
+            }];
+            log("system", id, "Reviewer notified", `Email to ${u.name} <${emailOf(u)}> (simulated send)`);
           }
         }),
       decide: (ids, decision, note) =>

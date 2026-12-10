@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { userById } from "@/lib/seed";
-import { dueAt, fastTrack, isOpen, latest, tierOf, urgency, useStore } from "@/lib/store";
+import { dueAt, fastTrack, isOpen, latest, reviewersOf, tierOf, urgency, useStore } from "@/lib/store";
 import { CHANNEL_LABEL, PRODUCT_LABEL, type RiskTier } from "@/lib/types";
 
 type Tab = "open" | "changes" | "decided";
@@ -33,7 +33,7 @@ export default function Queue() {
     let r = submissions.filter((s) =>
       tab === "open" ? isOpen(s) : tab === "changes" ? s.status === "changes_requested" : !!s.decidedAt,
     );
-    if (scope === "mine") r = r.filter((s) => (isMarketer ? s.submitterId === user.id : s.assigneeId === user.id || !s.assigneeId));
+    if (scope === "mine") r = r.filter((s) => (isMarketer ? s.submitterId === user.id : reviewersOf(s).includes(user.id) || !s.assigneeId));
     if (tier !== "all") r = r.filter((s) => tierOf(s) === tier);
     if (q.trim()) {
       const t = q.toLowerCase();
@@ -127,7 +127,7 @@ export default function Queue() {
                   <TableCell><StatusBadge status={s.status} /></TableCell>
                   <TableCell className="whitespace-nowrap">
                     {reviewer ? (
-                      <span className="flex items-center gap-2"><UserAvatar user={reviewer} size="sm" />{reviewer.name}</span>
+                      <span className="flex items-center gap-2"><UserAvatar user={reviewer} size="sm" />{reviewer.name}{!!s.coReviewers?.length && <span className="rounded-full bg-chip-gray px-1.5 text-xs" title={s.coReviewers.map((r) => userById(r)?.name).join(", ")}>+{s.coReviewers.length}</span>}</span>
                     ) : <span className="text-muted-foreground">Unassigned</span>}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">

@@ -91,6 +91,8 @@ export interface Submission {
   /** Set when the submission was created from an email in the shared inbox. */
   source?: EmailSource;
   /** Replies to the original sender, one per decision. Sending is simulated in the demo. */
+  /** Additional reviewers beyond the primary assignee. */
+  coReviewers?: string[];
   replies?: EmailReply[];
   /** Internal notifications (tagged in a comment, assigned as reviewer). Sending is simulated in the demo. */
   notices?: EmailNotice[];

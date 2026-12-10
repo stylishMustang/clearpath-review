@@ -15,9 +15,9 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { wordDiff } from "@/lib/rules";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { USERS, userById } from "@/lib/seed";
-import { dueAt, isOpen, latest, precedent, tierOf, useStore } from "@/lib/store";
+import { dueAt, isOpen, latest, precedent, reviewersOf, tierOf, useStore } from "@/lib/store";
 import { CHANNEL_LABEL, PRODUCT_LABEL, type AIResult } from "@/lib/types";
 
 function Diff({ a, b }: { a: string; b: string }) {
@@ -105,6 +105,7 @@ export default function Review() {
   }
 
   const flagText = cur.flags.map((f, i) => `${i + 1}. ${f.title}: ${f.guidance}`).join("\n");
+  const reviewers = reviewersOf(s);
   const canDecide = canReview && (isOpen(s) || s.status === "changes_requested");
 
   return (
@@ -148,28 +149,42 @@ export default function Review() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
-          <UserAvatar user={userById(s.assigneeId)} />
+          <div className="flex -space-x-2">
+            {reviewers.map((rid) => <UserAvatar key={rid} user={userById(rid)} className="ring-2 ring-card" />)}
+            {!reviewers.length && <UserAvatar user={undefined} />}
+          </div>
           <div className="text-sm leading-tight">
-            <div className="text-xs text-muted-foreground">Reviewer</div>
-            <div className="font-medium">{userById(s.assigneeId)?.name ?? "Unassigned"}</div>
+            <div className="text-xs text-muted-foreground">{reviewers.length > 1 ? `${reviewers.length} reviewers` : "Reviewer"}</div>
+            <div className="font-medium">{reviewers.map((rid) => userById(rid)?.name).join(", ") || "Unassigned"}</div>
             {isOpen(s) && <SlaChip due={dueAt(s)} now={now} />}
           </div>
           {canReview && isOpen(s) && (
-            <Select
-              value=""
-              onValueChange={(uid) => {
-                store.claim(s.id, uid);
-                const to = userById(uid);
-                toast.success(`${s.id} reassigned to ${uid === user.id ? "you" : to?.name}`, { description: uid === user.id ? undefined : `${to?.name} was notified by email.` });
-              }}
-            >
-              <SelectTrigger size="sm" aria-label="Reassign reviewer"><UserRoundPen className="size-4" /><SelectValue placeholder="Reassign" /></SelectTrigger>
-              <SelectContent align="end">
-                {USERS.filter((u) => u.role !== "marketer" && u.id !== s.assigneeId).map((u) => (
-                  <SelectItem key={u.id} value={u.id}>{u.id === user.id ? `${u.name} (me)` : u.name} · {u.title}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" aria-label="Edit reviewers"><UserRoundPen />Reviewers</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Reviewers on this item</DropdownMenuLabel>
+                {USERS.filter((u) => u.role !== "marketer").map((u) => {
+                  const on = reviewers.includes(u.id);
+                  return (
+                    <DropdownMenuCheckboxItem
+                      key={u.id}
+                      checked={on}
+                      disabled={on && reviewers.length === 1}
+                      onSelect={(e) => e.preventDefault()}
+                      onCheckedChange={() => {
+                        store.toggleReviewer(s.id, u.id);
+                        toast.success(on ? `${u.name} removed from ${s.id}` : `${u.name} added to ${s.id}`, { description: on || u.id === user.id ? undefined : `${u.name} was notified by email.` });
+                      }}
+                    >
+                      <span className="flex-1">{u.id === user.id ? `${u.name} (me)` : u.name}</span>
+                      <span className="text-xs text-muted-foreground">{u.title.replace("Compliance ", "").replace("Head of Marketing Compliance", "Lead")}</span>
+                    </DropdownMenuCheckboxItem>
+                  );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
         </div>
