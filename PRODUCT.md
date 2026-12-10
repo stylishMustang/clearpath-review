@@ -82,7 +82,7 @@ Every intake, pre-screen, assignment, comment, decision, reply, notification and
 
 ### Optional AI second review
 
-A Claude review reads for what patterns miss: net impression, implied claims, disclosure proximity. It is advisory, clearly labelled, and off unless an API key is configured. The deterministic rules stay the system of record because they are explainable and repeatable. The AI path has not been exercised on the deployed demo.
+A Claude review reads for what patterns miss: net impression, implied claims, disclosure proximity. It is advisory, clearly labelled, and off unless an API key is configured. The deterministic rules stay the system of record because they are explainable and repeatable.
 
 ### Submitted content is untrusted input
 
