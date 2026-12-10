@@ -5,7 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader, Pill } from "@/components/bits";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { RULES } from "@/lib/rules";
 import { userById } from "@/lib/seed";
@@ -21,40 +21,49 @@ export default function Library() {
 
   return (
     <div>
-      <PageHeader eyebrow="Disclosure management" title="Approved library" sub="Language compliance has already signed off on. Reusing it means reviewers don't re-read the same disclosure every time." />
-      <div className="grid gap-4 md:grid-cols-2">
-        {library.map((l) => {
-          const days = Math.round((new Date(l.expires).getTime() - now) / 86400000);
-          return (
-            <Card key={l.id} className="gap-3">
-              <CardHeader>
-                <CardTitle>{l.label}</CardTitle>
-                <CardDescription>
-                  <span className="font-mono text-xs">{l.id}</span> · {l.kind} · {l.products.map((p) => PRODUCT_LABEL[p]).join(", ")}
-                </CardDescription>
-                <CardAction>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => { navigator.clipboard?.writeText(l.text); setCopied(l.id); toast.success("Copied to clipboard"); setTimeout(() => setCopied(""), 1500); }}
-                  >
-                    {copied === l.id ? <Check /> : <Copy />}
-                    {copied === l.id ? "Copied" : "Copy"}
-                  </Button>
-                </CardAction>
-              </CardHeader>
-              <CardContent className="flex flex-1 flex-col gap-3">
-                <p className="flex-1 rounded-2xl bg-fill p-3.5 text-sm leading-relaxed">{l.text}</p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-                  <Pill tone={days < 0 ? "red" : days < 60 ? "orange" : "green"}>{days < 0 ? "Expired" : `Re-review in ${days} days`}</Pill>
-                  <span>Approved by {userById(l.approvedBy)?.name} on {l.approvedAt}</span>
-                  <span>Used in {uses(l.id)} asset{uses(l.id) === 1 ? "" : "s"}</span>
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+      <PageHeader eyebrow="Disclosure management" title="Approved library" />
+      <Card className="overflow-hidden py-1">
+        <Table className="min-w-[900px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="pl-5">Disclosure</TableHead>
+              <TableHead>Applies to</TableHead>
+              <TableHead>Approved</TableHead>
+              <TableHead>Re-review</TableHead>
+              <TableHead>Used</TableHead>
+              <TableHead className="pr-5"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {library.map((l) => {
+              const days = Math.round((new Date(l.expires).getTime() - now) / 86400000);
+              return (
+                <TableRow key={l.id}>
+                  <TableCell className="max-w-[460px] pl-5 whitespace-normal">
+                    <div className="text-[15px] font-medium">{l.label}</div>
+                    <div className="font-mono text-xs text-muted-foreground">{l.id} · {l.kind}</div>
+                    <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground" title={l.text}>{l.text}</p>
+                  </TableCell>
+                  <TableCell className="text-[13px] whitespace-normal">{l.products.map((p) => PRODUCT_LABEL[p]).join(", ")}</TableCell>
+                  <TableCell className="text-[13px] whitespace-nowrap">{userById(l.approvedBy)?.name}<div className="text-xs text-muted-foreground">{l.approvedAt}</div></TableCell>
+                  <TableCell><Pill tone={days < 0 ? "red" : days < 60 ? "orange" : "green"}>{days < 0 ? "Expired" : `In ${days} days`}</Pill></TableCell>
+                  <TableCell className="text-[13px] whitespace-nowrap tabular-nums">{uses(l.id)} asset{uses(l.id) === 1 ? "" : "s"}</TableCell>
+                  <TableCell className="pr-5 text-right">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => { navigator.clipboard?.writeText(l.text); setCopied(l.id); toast.success("Copied to clipboard"); setTimeout(() => setCopied(""), 1500); }}
+                    >
+                      {copied === l.id ? <Check /> : <Copy />}
+                      {copied === l.id ? "Copied" : "Copy"}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </Card>
 
       <div className="eyebrow mt-12">Policy</div>
       <h2 className="mt-2 text-[28px] font-medium">Pre-screen rule set</h2>
