@@ -157,6 +157,6 @@ One shared mailbox (for example `compliance-review@`) connected through the mail
 - **Rule noise.** Mitigation: track how often each rule's flags are overridden; compliance prunes noisy rules.
 - **Notification fatigue.** Mitigation: per-person notification preferences in the pilot.
 
-## 11. Prior art
+## 11. Design reference
 
-I studied Red Oak, an established marketing-compliance platform, and adopted the review patterns it leads with: findings pinned to the phrase, suggested rewording, a disclosure Present/Missing check with insert from the library, an approval record, and the commitment that automation never approves. The review page itself borrows from pull-request review: reviewers, discussion with mentions, and one Review action with a clear outcome.
+The review page borrows from pull-request review: reviewers, discussion with mentions, and one Review action with a clear outcome. Reviewers already understand that model, and it keeps the decision, the conversation and the record in one place.
