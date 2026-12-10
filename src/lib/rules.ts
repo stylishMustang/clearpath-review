@@ -73,7 +73,7 @@ export const RULES: Rule[] = [
     test: (i, ad, all) => {
       const hit = find(
         ad,
-        /(\$\s?\d[\d,]*(\.\d\d)?\s?(\/|per|a)\s?(mo|month)|monthly payments?\s+(of|as low as|from)|\b\d{1,3}\s?(-|to)?\s?\d{0,3}\s?month (term|loan)s?|\bterms? (of|from) \d|\bdown payment\b|\bfinance charge)/i,
+        /(\$\s?\d[\d,]*(\.\d\d)?\s?(\/|per|a)\s?(month|mo)\b|monthly payments?\s+(of|as low as|from)|\b\d{1,3}\s?(-|to)?\s?\d{0,3}\s?month (term|loan)s?|\bterms? (of|from) \d|\bdown payment\b|\bfinance charge)/i,
       );
       if (!hit) return null;
       return APR_DISCLOSED.test(all) ? null : hit;

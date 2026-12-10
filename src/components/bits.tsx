@@ -83,23 +83,31 @@ const MARK: Record<Severity, string> = {
 };
 
 /** Copy with each finding pinned to the exact phrase that tripped it. Numbers match the flag list. */
-export function Marked({ text, flags }: { text: string; flags: Flag[] }) {
-  const spans = flags
-    .map((f, i) => ({ f, n: i + 1, at: f.match ? text.indexOf(f.match) : -1 }))
-    .filter((x) => x.at >= 0)
-    .sort((a, b) => a.at - b.at);
+export function Marked({ text, flags, highlight }: { text: string; flags: Flag[]; highlight?: string }) {
+  // The phrase a reviewer is currently writing a suggestion for takes priority over rule pins it overlaps.
+  const hlAt = highlight ? text.indexOf(highlight) : -1;
+  const hlEnd = hlAt >= 0 ? hlAt + highlight!.length : -1;
+  const spans: { f?: Flag; n: number; at: number; len: number }[] = flags
+    .map((f, i) => ({ f, n: i + 1, at: f.match ? text.indexOf(f.match) : -1, len: f.match?.length ?? 0 }))
+    .filter((x) => x.at >= 0 && !(hlAt >= 0 && x.at < hlEnd && x.at + x.len > hlAt));
+  if (hlAt >= 0) spans.push({ n: 0, at: hlAt, len: highlight!.length });
+  spans.sort((a, b) => a.at - b.at);
   const out: React.ReactNode[] = [];
   let pos = 0;
-  for (const { f, n, at } of spans) {
+  for (const { f, n, at, len } of spans) {
     if (at < pos) continue; // overlaps an earlier pin
     out.push(text.slice(pos, at));
     out.push(
-      <mark key={n} title={f.title} className={cn("rounded-[5px] px-0.5 text-inherit underline decoration-2 underline-offset-[3px]", MARK[f.severity])}>
-        {f.match}
-        <sup className={cn("ml-0.5 inline-flex size-4 select-none items-center justify-center rounded-full align-super text-[10px] leading-none font-bold text-white no-underline", SEV[f.severity].chip)}>{n}</sup>
-      </mark>,
+      f ? (
+        <mark key={n} title={f.title} className={cn("rounded-[5px] px-0.5 text-inherit underline decoration-2 underline-offset-[3px]", MARK[f.severity])}>
+          {f.match}
+          <sup className={cn("ml-0.5 inline-flex size-4 select-none items-center justify-center rounded-full align-super text-[10px] leading-none font-bold text-white no-underline", SEV[f.severity].chip)}>{n}</sup>
+        </mark>
+      ) : (
+        <mark key="hl" className="rounded-[5px] bg-chip-blue px-0.5 text-ink-blue ring-2 ring-tone-blue/60">{text.slice(at, at + len)}</mark>
+      ),
     );
-    pos = at + f.match!.length;
+    pos = at + len;
   }
   out.push(text.slice(pos));
   return <>{out}</>;

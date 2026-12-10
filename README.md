@@ -6,19 +6,65 @@ Take-home project. The product reasoning, assumptions, metrics and roadmap are i
 
 **Live demo:** https://clearpath-review-beta.vercel.app
 
+![Review queue](docs/images/queue.png)
+
 ## What to try
 
 The demo opens on the review queue. Use the user menu at the bottom of the sidebar ("Viewing as") to switch between a marketer, a reviewer and the compliance lead. "Reset demo data" in the same menu restores the starting state.
 
-1. **Review queue.** Every item arrived by email. Click "View original email" on a row to read the message and see how it was classified. Click the refresh icon in the toolbar to check for new email: a risky affiliate listing arrives, then a routine internal request.
-2. **Open CP-1042** (Q1 debt consolidation, Meta carousel). You see the copy on its own first. Click "Start review": the findings appear beside the copy, each numbered and pinned to the exact phrase, and the disclosure check shows what is missing.
-3. **Suggested changes.** Under the copy, "Suggested by the rules" lists the rewrites and approved disclosures the rules can supply, each with "Apply suggestion" (or "Apply all"). Applying creates a new version that is screened again. To propose your own wording, select any text in the copy and type a replacement.
-4. **Discussion.** Click "Insert the flags as feedback" to drop the findings into a comment, type `@` to tag a colleague, and post.
-5. **Reviewers.** Use the "Reviewers" button to add a second reviewer.
-6. **Finish review.** Click "Finish review" next to the title, choose Request changes, add a summary and submit. A reply to the original sender is drafted, including the suggested wording; open "Reply to sender" at the bottom of the page to read it.
-7. **Apply or resubmit.** Switch to Priya Shah and open CP-1042. "Apply all" under "Suggested by reviewers" accepts a reviewer's own suggestions as a new version; "Edit copy" lets her rewrite freely (one-click fixes and library inserts are in the editor). The reviewer then sees a word-level diff and which flags were resolved.
-8. **Open the item from DealHarbor** in the queue. The email contains a hidden instruction aimed at an automated reviewer. It is flagged as high severity and never acted on.
-9. **Audit log & rules.** The log exports to CSV. On the Rules tab, add a phrase rule, then start a New submission containing that phrase to see it fire.
+### 1. Review queue
+
+Every item arrived by email. Each row shows the product, risk tier, pre-screen result, reviewer, urgency and time left on the review SLA. The refresh icon in the toolbar checks for new email: a risky affiliate listing arrives first, then a routine internal request.
+
+Click "View original email" on a row to read the message and see how it was classified. The item from DealHarbor contains a hidden instruction aimed at an automated reviewer. It is flagged as high severity and never acted on.
+
+![Original email with an instruction aimed at an automated reviewer](docs/images/original-email.png)
+
+### 2. Start a review
+
+Open CP-1042 (Q1 debt consolidation, Meta carousel). The page shows the copy on the left and the reviewers and discussion on the right. Findings stay hidden so the reviewer reads the copy first.
+
+![Review page before the review starts](docs/images/review-before.png)
+
+Click "Start review" next to the title. The findings appear beside the copy, each numbered and pinned to the exact phrase, and the disclosure check shows what is missing.
+
+![Findings pinned to the copy](docs/images/review-findings.png)
+
+### 3. Apply what the rules suggest
+
+Under the copy, "Suggested by the rules" lists the wording the rules can supply: a rewrite of a flagged phrase, or an approved disclosure that is missing for this product and channel. "Apply suggestion" takes one, "Apply all" takes them together. Applying creates a new version, which is screened again.
+
+<img src="docs/images/rule-suggestions.png" alt="Suggestions from the rules under the copy" width="520">
+
+### 4. Suggest your own wording
+
+Select any text in the copy. The phrase is highlighted and a form opens with the old wording in red and a box for the replacement.
+
+![Selecting text to suggest a change](docs/images/suggest-a-change.png)
+
+The suggestion is listed under "Suggested by reviewers" with the author and the version it was made on. It can be applied as a new version or dismissed.
+
+<img src="docs/images/reviewer-suggestion.png" alt="A reviewer's suggested change" width="520">
+
+### 5. Discuss and add reviewers
+
+In the Discussion box, "Insert the flags as feedback" drops the findings into a comment; type `@` to tag a colleague. The "Reviewers" button above it adds or removes reviewers. Everyone following the item is notified of comments and reviewer changes.
+
+### 6. Finish the review
+
+Click "Finish review", choose Approve, Request changes or Reject, add a summary and submit. A reply to the original sender is drafted, including any open suggested wording. Open "Reply to sender" at the bottom of the page to read it.
+
+![Finish review dialog](docs/images/finish-review.png)
+
+### 7. Revise as the marketer
+
+Switch to Priya Shah and open CP-1042. She can apply the suggestions, or use "Edit copy" to rewrite freely with one-click fixes and library inserts in the editor. The reviewer then sees a word-level diff and which flags were resolved.
+
+### 8. Audit log and rules
+
+The log records every step and exports to CSV. The Rules tab lists the 18 built-in checks with the regulation each one cites. Add a phrase rule, then start a New submission containing that phrase to see it fire.
+
+![Rules list](docs/images/rules.png)
 
 CP-1032 (in the Decided tab) shows a completed two-version review with its approval record.
 

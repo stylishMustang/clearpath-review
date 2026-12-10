@@ -141,6 +141,8 @@ export default function Review() {
       for (const lid of f.libraryIds ?? []) {
         const item = library.find((l) => l.id === lid);
         if (!item || seen.has(lid) || cur.disclosures.includes(item.text)) continue;
+        // Only offer text approved for this product and channel.
+        if (!item.products.includes(s.product) || (item.channels && !item.channels.includes(s.channel))) continue;
         seen.add(lid);
         ruleEdits.push({ n: i + 1, field: "disclosures", from: "", to: item.text, libraryId: lid, label: `Added “${item.label}”` });
       }
@@ -230,9 +232,9 @@ export default function Review() {
               )}
             </div>
             <div className="space-y-4" onMouseUp={onSelectCopy}>
-              {(v.headline || prev?.headline) && <Field label="Headline / subject" name="headline">{diffOn ? <Diff a={prev!.headline} b={v.headline} /> : <Marked text={v.headline} flags={shownFlags} />}</Field>}
-              <Field label="Body copy" name="body">{diffOn ? <Diff a={prev!.body} b={v.body} /> : <Marked text={v.body} flags={shownFlags} />}</Field>
-              <Field label="Disclosures" name="disclosures">{diffOn ? <Diff a={prev!.disclosures} b={v.disclosures} /> : v.disclosures ? <Marked text={v.disclosures} flags={shownFlags} /> : <span className="text-muted-foreground">None provided</span>}</Field>
+              {(v.headline || prev?.headline) && <Field label="Headline / subject" name="headline">{diffOn ? <Diff a={prev!.headline} b={v.headline} /> : <Marked text={v.headline} flags={shownFlags} highlight={draft?.field === "headline" ? draft.from : undefined} />}</Field>}
+              <Field label="Body copy" name="body">{diffOn ? <Diff a={prev!.body} b={v.body} /> : <Marked text={v.body} flags={shownFlags} highlight={draft?.field === "body" ? draft.from : undefined} />}</Field>
+              <Field label="Disclosures" name="disclosures">{diffOn ? <Diff a={prev!.disclosures} b={v.disclosures} /> : v.disclosures ? <Marked text={v.disclosures} flags={shownFlags} highlight={draft?.field === "disclosures" ? draft.from : undefined} /> : <span className="text-muted-foreground">None provided</span>}</Field>
               {showReview && checklist.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[13px] text-muted-foreground">Disclosure check:</span>

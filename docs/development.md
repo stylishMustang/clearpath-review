@@ -60,3 +60,7 @@ If you change the shape of anything stored (a new required field on `Submission`
 | Change who is notified | `comment()`, `toggleReviewer()` and `draftReply()` in `src/lib/store.tsx` |
 | Add a sample email | `INBOX` or `INCOMING` in `src/lib/inbox.ts` |
 | Add a page | A folder under `src/app`, plus an entry in `NAV` in `src/components/Shell.tsx` |
+
+## Screenshots
+
+The README images are in `docs/images/`. They were taken at 1440 x 900 on freshly reset demo data, viewing as the compliance lead, on CP-1042. Retake them when the review page or queue changes.
