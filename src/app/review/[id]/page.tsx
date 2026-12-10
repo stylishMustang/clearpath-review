@@ -109,21 +109,8 @@ export default function Review() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4">
         <Link href="/queue" className="-ml-1.5 inline-flex items-center text-[15px] font-medium text-plum hover:opacity-70"><ChevronLeft className="size-5" />Review queue</Link>
-        {canDecide && (
-          <ReviewButton
-            version={cur.n}
-            highFlags={cur.flags.filter((f) => f.severity === "high").length}
-            onSubmit={(decision, note) => {
-              store.decide([s.id], decision, note || undefined);
-              const sent = s.source ? `Reply sent to ${s.source.fromName}.` : undefined;
-              if (decision === "approved") toast.success(`Approved ${s.id} v${cur.n}`, { description: sent });
-              else if (decision === "rejected") toast.error(`Rejected ${s.id}`, { description: sent });
-              else toast("Changes requested", { description: sent ?? "Sent back to marketing with your note." });
-            }}
-          />
-        )}
       </div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
@@ -144,6 +131,7 @@ export default function Review() {
             </div>
           )}
         </div>
+        <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
           <UserAvatar user={userById(s.assigneeId)} />
           <div className="text-sm leading-tight">
@@ -168,6 +156,20 @@ export default function Review() {
               </SelectContent>
             </Select>
           )}
+        </div>
+        {canDecide && (
+          <ReviewButton
+            version={cur.n}
+            highFlags={cur.flags.filter((f) => f.severity === "high").length}
+            onSubmit={(decision, note) => {
+              store.decide([s.id], decision, note || undefined);
+              const sent = s.source ? `Reply sent to ${s.source.fromName}.` : undefined;
+              if (decision === "approved") toast.success(`Approved ${s.id} v${cur.n}`, { description: sent });
+              else if (decision === "rejected") toast.error(`Rejected ${s.id}`, { description: sent });
+              else toast("Changes requested", { description: sent ?? "Sent back to marketing with your note." });
+            }}
+          />
+        )}
         </div>
       </div>
 
