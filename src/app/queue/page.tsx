@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Mail, OctagonAlert, Search, Sparkles, Zap } from "lucide-react";
 import { toast } from "sonner";
-import { PageHeader, Pill, SlaChip, StatusBadge, TierBadge, UserAvatar, fmtDate } from "@/components/bits";
+import { Pill, SlaChip, StatusBadge, TierBadge, UserAvatar, fmtDate } from "@/components/bits";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,11 +59,7 @@ export default function Queue() {
 
   return (
     <div>
-      <PageHeader eyebrow="Advertising review" title="Review queue" sub="Requests arrive by email and are loaded here automatically: fields extracted, copy pre-screened, risk and urgency classified, reviewer assigned.">
-        <Button variant="outline" onClick={() => setAdding(true)}><Mail />Add email</Button>
-        <Button asChild><Link href="/submit">New submission</Link></Button>
-      </PageHeader>
-
+      <h1 className="sr-only">Review queue</h1>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Tabs value={tab} onValueChange={(t) => { setTab(t as Tab); setPicked([]); }}>
           <TabsList>
@@ -91,6 +87,10 @@ export default function Queue() {
         <div className="relative w-full sm:w-60">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="h-10 pl-9" placeholder="Search ID, title, partner" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="flex gap-2 sm:ml-auto">
+          <Button variant="outline" onClick={() => setAdding(true)}><Mail />Add email</Button>
+          <Button asChild><Link href="/submit">New submission</Link></Button>
         </div>
       </div>
 
