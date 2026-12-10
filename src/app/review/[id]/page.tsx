@@ -177,21 +177,6 @@ export default function Review() {
           <div className="eyebrow mb-2">{s.id} · {PRODUCT_LABEL[s.product]}</div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="text-[28px] leading-tight font-medium">{s.title}</h1>
-            {canDecide && (reviewing ? (
-              <ReviewButton
-                version={cur.n}
-                highFlags={cur.flags.filter((f) => f.severity === "high").length}
-                onSubmit={(decision, note) => {
-                  store.decide([s.id], decision, note || undefined);
-                  const sent = s.source ? `Reply sent to ${s.source.fromName}.` : undefined;
-                  if (decision === "approved") toast.success(`Approved ${s.id} v${cur.n}`, { description: sent });
-                  else if (decision === "rejected") toast.error(`Rejected ${s.id}`, { description: sent });
-                  else toast("Changes requested", { description: sent ?? "Sent back to marketing with your note." });
-                }}
-              />
-            ) : (
-              <Button onClick={() => setReviewing(true)}><Play />Start review</Button>
-            ))}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <StatusBadge status={s.status} />
@@ -346,6 +331,25 @@ export default function Review() {
 
         {/* Review side */}
         <div className="space-y-4 lg:col-span-2">
+          {canDecide && (
+            <div className="[&>button]:w-full">
+            {reviewing ? (
+              <ReviewButton
+                version={cur.n}
+                highFlags={cur.flags.filter((f) => f.severity === "high").length}
+                onSubmit={(decision, note) => {
+                  store.decide([s.id], decision, note || undefined);
+                  const sent = s.source ? `Reply sent to ${s.source.fromName}.` : undefined;
+                  if (decision === "approved") toast.success(`Approved ${s.id} v${cur.n}`, { description: sent });
+                  else if (decision === "rejected") toast.error(`Rejected ${s.id}`, { description: sent });
+                  else toast("Changes requested", { description: sent ?? "Sent back to marketing with your note." });
+                }}
+              />
+            ) : (
+              <Button onClick={() => setReviewing(true)}><Play />Start review</Button>
+            )}
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
           <div className="flex -space-x-2">
             {reviewers.map((rid) => <UserAvatar key={rid} user={userById(rid)} className="ring-2 ring-card" />)}

@@ -38,7 +38,7 @@ The sample mailbox is ingested when the demo data is first created (`seedWithEma
 
 On the review page (`src/app/review/[id]/page.tsx`):
 
-- **Layout.** The copy and its suggestions are on the left. The right column holds the reviewer box, then findings and the AI second review once a review has started, then the discussion. Reply to sender, original email and audit trail are collapsed at the bottom.
+- **Layout.** The copy and its suggestions are on the left. The right column holds the Start review / Finish review button, the reviewer box, then findings and the AI second review once a review has started, then the discussion. Reply to sender, original email and audit trail are collapsed at the bottom.
 - **Start review.** Findings and pins are hidden from a reviewer until they click "Start review" (page state, not stored).
 - **Rule suggestions** are worked out on the page from the current flags (a rule's `fix`, or library text it points to that is approved for the item's product and channel) and applied with `applyEdits()`, which adds a version and screens it.
 - **Reviewer suggestions** go through `suggest()`. While the form is open the selected phrase is highlighted in the copy (`Marked` in `components/bits.tsx`). The submitter or a compliance user accepts them with `applySuggestions()`, which adds a version and screens it; `dismissSuggestion()` closes one without applying it. Open suggestions are quoted in the reply to the sender when changes are requested.

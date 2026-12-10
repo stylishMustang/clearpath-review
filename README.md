@@ -26,7 +26,7 @@ Open CP-1042 (Q1 debt consolidation, Meta carousel). The page shows the copy on 
 
 ![Review page before the review starts](docs/images/review-before.png)
 
-Click "Start review" next to the title. The findings appear beside the copy, each numbered and pinned to the exact phrase, and the disclosure check shows what is missing.
+Click "Start review" above the reviewer box. The findings appear beside the copy, each numbered and pinned to the exact phrase, and the disclosure check shows what is missing.
 
 ![Findings pinned to the copy](docs/images/review-findings.png)
 
@@ -52,7 +52,7 @@ In the Discussion box, "Insert the flags as feedback" drops the findings into a 
 
 ### 6. Finish the review
 
-Click "Finish review", choose Approve, Request changes or Reject, add a summary and submit. A reply to the original sender is drafted, including any open suggested wording. Open "Reply to sender" at the bottom of the page to read it.
+Click "Finish review" (in the same place), choose Approve, Request changes or Reject, add a summary and submit. A reply to the original sender is drafted, including any open suggested wording. Open "Reply to sender" at the bottom of the page to read it.
 
 ![Finish review dialog](docs/images/finish-review.png)
 
