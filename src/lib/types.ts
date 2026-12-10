@@ -1,0 +1,132 @@
+export type Product = "personal_loan" | "credit_card" | "mortgage_prequal" | "brand";
+export type Channel =
+  | "email"
+  | "sms"
+  | "social"
+  | "display"
+  | "search"
+  | "landing_page"
+  | "affiliate"
+  | "direct_mail"
+  | "video_audio";
+
+export type Status = "submitted" | "in_review" | "changes_requested" | "approved" | "rejected";
+export type Severity = "high" | "medium" | "low";
+export type RiskTier = "High" | "Medium" | "Low";
+export type Role = "marketer" | "reviewer" | "lead";
+
+export interface User {
+  id: string;
+  name: string;
+  title: string;
+  role: Role;
+}
+
+export interface Flag {
+  ruleId: string;
+  severity: Severity;
+  title: string;
+  regulation: string;
+  excerpt?: string;
+  guidance: string;
+}
+
+export interface AIIssue {
+  severity: Severity;
+  issue: string;
+  regulation: string;
+  suggestion: string;
+}
+
+export interface AIResult {
+  summary: string;
+  issues: AIIssue[];
+  suggestedRewrite: string;
+  model: string;
+  at: string;
+}
+
+export interface Version {
+  n: number;
+  headline: string;
+  body: string;
+  disclosures: string;
+  landingUrl: string;
+  submittedAt: string;
+  flags: Flag[];
+  ai?: AIResult;
+}
+
+export interface Comment {
+  id: string;
+  authorId: string;
+  at: string;
+  text: string;
+  version: number;
+}
+
+export interface Submission {
+  id: string;
+  title: string;
+  product: Product;
+  channel: Channel;
+  affiliate?: string;
+  submitterId: string;
+  assigneeId?: string;
+  launchDate: string;
+  createdAt: string;
+  status: Status;
+  decidedAt?: string;
+  versions: Version[];
+  comments: Comment[];
+  libraryIds: string[];
+}
+
+export interface AuditEvent {
+  id: string;
+  at: string;
+  actorId: string;
+  submissionId: string;
+  action: string;
+  detail: string;
+}
+
+export interface LibraryItem {
+  id: string;
+  kind: "disclosure" | "claim";
+  products: Product[];
+  /** If set, only offered for these channels. */
+  channels?: Channel[];
+  label: string;
+  text: string;
+  approvedBy: string;
+  approvedAt: string;
+  expires: string;
+}
+
+export const PRODUCT_LABEL: Record<Product, string> = {
+  personal_loan: "Personal Loan",
+  credit_card: "Credit Card",
+  mortgage_prequal: "Mortgage Prequal",
+  brand: "Brand / Multi-product",
+};
+
+export const CHANNEL_LABEL: Record<Channel, string> = {
+  email: "Email",
+  sms: "SMS",
+  social: "Organic / Paid Social",
+  display: "Display Ad",
+  search: "Paid Search",
+  landing_page: "Landing Page",
+  affiliate: "Affiliate Partner",
+  direct_mail: "Direct Mail",
+  video_audio: "Video / Audio",
+};
+
+export const STATUS_LABEL: Record<Status, string> = {
+  submitted: "Awaiting review",
+  in_review: "In review",
+  changes_requested: "Changes requested",
+  approved: "Approved",
+  rejected: "Rejected",
+};
