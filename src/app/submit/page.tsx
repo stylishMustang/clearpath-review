@@ -2,10 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import { CopyEditor, type CopyValue } from "@/components/CopyEditor";
-import { PageHeader } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,14 +11,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
 import { CHANNEL_LABEL, PRODUCT_LABEL, type Channel, type Product } from "@/lib/types";
-
-const EXAMPLE: CopyValue = {
-  headline: "Lowest rates, guaranteed approval!",
-  body: "Get up to $50,000 with payments as low as $199/month. Won't hurt your credit. Act now!",
-  disclosures: "",
-  landingUrl: "https://www.clearpath.example/personal-loans",
-  libraryIds: [],
-};
 
 const FIELD_SELECT = "h-10! w-full font-normal";
 
@@ -38,11 +28,7 @@ export default function Submit() {
 
   return (
     <div>
-      <PageHeader eyebrow="Intake" title="New submission" sub="One form replaces the email thread and the tracker row. The pre-screen runs as you type.">
-        <Button type="button" variant="secondary" onClick={() => { setCopy(EXAMPLE); if (!title) setTitle("Example: personal loan promo"); }}>
-          <FlaskConical /> Load a risky example
-        </Button>
-      </PageHeader>
+      <h1 className="sr-only">New submission</h1>
       <form
         onSubmit={(e) => {
           e.preventDefault();
