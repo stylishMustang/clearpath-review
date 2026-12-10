@@ -88,6 +88,18 @@ export interface Submission {
   libraryIds: string[];
   /** Set when the submission was created from an email in the shared inbox. */
   source?: EmailSource;
+  /** Replies to the original sender, one per decision. Sending is simulated in the demo. */
+  replies?: EmailReply[];
+}
+
+export interface EmailReply {
+  at: string;
+  to: string;
+  toName: string;
+  fromName: string;
+  subject: string;
+  body: string;
+  decision: "approved" | "rejected" | "changes_requested";
 }
 
 /** A phrase rule added by compliance in the app. Fires when any phrase appears in the headline or body. */

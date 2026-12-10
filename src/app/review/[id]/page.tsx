@@ -262,10 +262,10 @@ export default function Review() {
                 <Button variant="link" size="sm" className="mt-1 h-auto p-0" onClick={flagNote}>Insert the {cur.flags.length} flag{cur.flags.length > 1 ? "s" : ""} as feedback</Button>
               )}
               <div className="mt-4 grid gap-2">
-                <Button size="lg" onClick={() => { store.decide([s.id], "approved", note || undefined); setNote(""); toast.success(`Approved ${s.id} v${cur.n}`); }}>Approve v{cur.n}</Button>
+                <Button size="lg" onClick={() => { store.decide([s.id], "approved", note || undefined); setNote(""); toast.success(`Approved ${s.id} v${cur.n}`, { description: s.source ? `Reply sent to ${s.source.fromName}` : undefined }); }}>Approve v{cur.n}</Button>
                 <div className="grid grid-cols-2 gap-2">
-                  <Button variant="outline" size="lg" disabled={!note.trim()} onClick={() => { store.decide([s.id], "changes_requested", note); setNote(""); toast("Changes requested", { description: "Sent back to marketing with your note." }); }}>Request changes</Button>
-                  <Button variant="destructive" size="lg" disabled={!note.trim()} onClick={() => { store.decide([s.id], "rejected", note); setNote(""); toast.error(`Rejected ${s.id}`); }}>Reject</Button>
+                  <Button variant="outline" size="lg" disabled={!note.trim()} onClick={() => { store.decide([s.id], "changes_requested", note); setNote(""); toast("Changes requested", { description: s.source ? `Reply sent to ${s.source.fromName} with your note and the issues.` : "Sent back to marketing with your note." }); }}>Request changes</Button>
+                  <Button variant="destructive" size="lg" disabled={!note.trim()} onClick={() => { store.decide([s.id], "rejected", note); setNote(""); toast.error(`Rejected ${s.id}`, { description: s.source ? `Reply sent to ${s.source.fromName}` : undefined }); }}>Reject</Button>
                 </div>
               </div>
               {cur.flags.some((f) => f.severity === "high") && <p className="mt-3 text-xs leading-snug text-muted-foreground">This version still has high-severity flags. Approving records your override in the audit trail.</p>}
@@ -292,6 +292,27 @@ export default function Review() {
                   <SectionLabel>Disclosure wording in force at approval</SectionLabel>
                   <div className="max-h-32 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
                 </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {!!s.replies?.length && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-1.5"><Send className="size-4" />Reply to sender</CardTitle>
+                <CardDescription>Sent automatically with each decision. Sending is simulated in this demo.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {[...s.replies].reverse().map((r) => (
+                  <div key={r.at + r.decision} className="rounded-2xl border border-border p-3">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+                      <Pill tone={r.decision === "approved" ? "green" : r.decision === "rejected" ? "red" : "orange"}>{r.decision === "approved" ? "Approved" : r.decision === "rejected" ? "Rejected" : "Changes requested"}</Pill>
+                      <span>To {r.toName} ({r.to}) · {fmtDate(r.at)}</span>
+                    </div>
+                    <div className="mt-2 text-sm font-medium">{r.subject}</div>
+                    <div className="mt-1.5 max-h-56 overflow-y-auto rounded-xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{r.body}</div>
+                  </div>
+                ))}
               </CardContent>
             </Card>
           )}

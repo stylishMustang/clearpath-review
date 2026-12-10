@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { riskTier, routeTo, screen, setCustomRules, similarity, SLA_HOURS } from "./rules";
 import { INBOX, parseEmail, type InboxEmail } from "./inbox";
 import { buildSeed, USERS, type SeedData } from "./seed";
-import type { AIResult, Channel, CustomRule, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
+import type { AIResult, Channel, CustomRule, EmailReply, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
 
 // Bump when the stored shape changes so old browser data is replaced by a fresh seed.
 const KEY = "clearpath-review-v4";
@@ -51,6 +51,28 @@ export function urgency(s: Submission, now: number): { label: "Urgent" | "Soon" 
   if (Number.isNaN(t)) return { label: "No date", days: null };
   const days = Math.ceil((t - now) / 86400000);
   return { label: days <= 3 ? "Urgent" : days <= 7 ? "Soon" : "Standard", days };
+}
+
+/** The reply the original sender gets when a reviewer decides. Flags are quoted so the sender knows what to fix. */
+function draftReply(s: Submission, decision: EmailReply["decision"], note: string | undefined, reviewer: User, at: string): EmailReply | null {
+  if (!s.source) return null;
+  const v = latest(s);
+  const first = s.source.fromName.split(" ")[0];
+  const lead =
+    decision === "approved"
+      ? `“${s.title}” (${s.id}, version ${v.n}) is approved for use. Approval code: ${s.id}-V${v.n}. Any change to the copy needs a new review.`
+      : decision === "rejected"
+        ? `“${s.title}” (${s.id}, version ${v.n}) has been rejected and cannot run in its current form.`
+        : `“${s.title}” (${s.id}, version ${v.n}) needs changes before it can be approved.`;
+  const lines = [`Hi ${first},`, "", lead];
+  if (note) lines.push("", `Reviewer note: ${note}`);
+  if (decision !== "approved" && v.flags.length) {
+    lines.push("", "Issues found:");
+    v.flags.forEach((f, i) => lines.push(`${i + 1}. ${f.title}${f.match ? ` (“${f.match}”)` : ""}. ${f.guidance}`));
+  }
+  if (decision === "changes_requested") lines.push("", "Reply to this email with the revised copy and it will be reviewed as the next version.");
+  lines.push("", reviewer.name, `${reviewer.title}, ClearPath Financial`);
+  return { at, to: s.source.from, toName: s.source.fromName, fromName: reviewer.name, subject: `Re: ${s.source.subject}`, body: lines.join("\n"), decision };
 }
 
 /** Email → submission: extract the fields, pre-screen the copy, tier the risk, route to a reviewer. */
@@ -255,6 +277,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }
             const label = decision === "approved" ? "Approved" : decision === "rejected" ? "Rejected" : "Changes requested";
             log(user.id, id, label, `v${vn}${note ? ` — ${note}` : ""}`);
+            const reply = draftReply(s, decision, note, user, at);
+            if (reply) {
+              s.replies = [...(s.replies ?? []), reply];
+              log("system", id, "Reply sent to sender", `To ${reply.toName} <${reply.to}>: “${reply.subject}” (simulated send)`);
+            }
           }
         }),
       comment: (id, text) =>

@@ -108,3 +108,7 @@ Not built: parallel legal and compliance review, per-entity routing, distributio
 ## Email is loaded straight into the queue
 
 There is no separate inbox to work through. Each email is turned into a queue item with no manual step: fields extracted, copy pre-screened, risk tier and launch urgency classified, reviewer assigned. The reviewer can open the original email from the queue row or the review page. The automated review is partial by design: it finds issues and prepares the item, and a named person makes every decision.
+
+## Decisions go back to the sender by email
+
+Every decision (approve, request changes, reject) drafts a reply to the person who sent the original email, with the reviewer's note and, when changes are needed, the numbered list of issues and how to fix each. The reply is stored on the item and logged in the audit trail. In the demo the send is simulated; production would send it through the same mailbox connection used for intake, and a reply with revised copy would become the next version.
