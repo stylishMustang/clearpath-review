@@ -2,11 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { riskTier, routeTo, screen, similarity, SLA_HOURS } from "./rules";
+import { INBOX, parseEmail, type InboxEmail } from "./inbox";
 import { buildSeed, USERS, type SeedData } from "./seed";
 import type { AIResult, Channel, EmailSource, Product, RiskTier, Submission, User, Version } from "./types";
 
 // Bump when the stored shape changes so old browser data is replaced by a fresh seed.
-const KEY = "clearpath-review-v2";
+const KEY = "clearpath-review-v3";
 const USER_KEY = "clearpath-review-user";
 
 export interface NewSubmission {
@@ -30,6 +31,8 @@ interface Store extends SeedData {
   setUser: (id: string) => void;
   now: number;
   submit: (s: NewSubmission) => string;
+  /** Turn an incoming email into a screened, routed submission with no manual step. */
+  ingestEmail: (e: InboxEmail) => string;
   resubmit: (id: string, v: Pick<Version, "headline" | "body" | "disclosures" | "landingUrl"> & { libraryIds: string[] }) => void;
   claim: (id: string, assigneeId?: string) => void;
   decide: (ids: string[], decision: "approved" | "rejected" | "changes_requested", note?: string) => void;
@@ -39,6 +42,56 @@ interface Store extends SeedData {
 }
 
 const Ctx = createContext<Store | null>(null);
+
+/** How soon the asset is meant to go live. Drives the urgency label in the queue. */
+export function urgency(s: Submission, now: number): { label: "Urgent" | "Soon" | "Standard" | "No date"; days: number | null } {
+  const t = s.launchDate ? new Date(`${s.launchDate}T23:59:59`).getTime() : NaN;
+  if (Number.isNaN(t)) return { label: "No date", days: null };
+  const days = Math.ceil((t - now) / 86400000);
+  return { label: days <= 3 ? "Urgent" : days <= 7 ? "Soon" : "Standard", days };
+}
+
+/** Email → submission: extract the fields, pre-screen the copy, tier the risk, route to a reviewer. */
+function ingest(d: SeedData, e: InboxEmail, now: number, log: (at: string, actor: string, sid: string, action: string, detail: string) => void): string {
+  const at = new Date(now - e.hoursAgo * 3600000).toISOString();
+  const x = parseEmail(e, now);
+  const id = `CP-${d.nextId}`;
+  const flags = screen(x);
+  const sub: Submission = {
+    id,
+    title: x.title,
+    product: x.product,
+    channel: x.channel,
+    affiliate: x.affiliate || undefined,
+    submitterId: e.userId ?? "system",
+    launchDate: x.launchDate,
+    createdAt: at,
+    status: "submitted",
+    versions: [{ n: 1, headline: x.headline, body: x.body, disclosures: x.disclosures, landingUrl: x.landingUrl, submittedAt: at, flags }],
+    comments: [],
+    libraryIds: [],
+    source: { emailId: e.id, fromName: e.fromName, from: e.from, subject: e.subject, extractedBy: "rules", body: e.body, receivedAt: at, company: e.company, notes: x.notes },
+  };
+  const tier = tierOf(sub);
+  sub.assigneeId = pickAssignee(tier, d.submissions);
+  d.submissions.unshift(sub);
+  d.nextId += 1;
+  log(at, "system", id, "Imported from email", `From ${e.fromName} <${e.from}>: “${e.subject}”. Fields extracted automatically.`);
+  log(at, "system", id, "Pre-screen", `${flags.length} flag(s) on v1`);
+  log(at, "system", id, "Routed", `${tier} risk → ${USERS.find((u) => u.id === sub.assigneeId)?.name}`);
+  return id;
+}
+
+/** Demo seed plus the sample mailbox, already loaded into the queue. */
+function seedWithEmail(): SeedData {
+  const now = Date.now();
+  const d = buildSeed(now);
+  let i = 0;
+  for (const e of [...INBOX].sort((a, b) => b.hoursAgo - a.hoursAgo))
+    ingest(d, e, now, (at, actorId, submissionId, action, detail) => d.audit.push({ id: `evt-mail-${i++}`, at, actorId, submissionId, action, detail }));
+  d.audit.sort((a, b) => (a.at < b.at ? 1 : -1));
+  return d;
+}
 
 export const latest = (s: Submission): Version => s.versions[s.versions.length - 1];
 export const tierOf = (s: Submission): RiskTier => riskTier(latest(s).flags, s.product, s.channel);
@@ -83,7 +136,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch {}
     // One-time hydration from localStorage after mount (it does not exist during SSR).
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setData(d ?? buildSeed());
+    setData(d ?? seedWithEmail());
     setUserId(localStorage.getItem(USER_KEY) ?? "u-avery");
     setNow(Date.now());
     const t = setInterval(() => setNow(Date.now()), 60_000);
@@ -154,6 +207,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
         return id;
       },
+      ingestEmail: (e) => {
+        const id = `CP-${data.nextId}`;
+        mutate((d, log) => {
+          ingest(d, e, Date.now(), (_at, actor, sid, action, detail) => log(actor, sid, action, detail));
+        });
+        return id;
+      },
       resubmit: (id, { libraryIds, ...v }) =>
         mutate((d, log) => {
           const s = d.submissions.find((x) => x.id === id);
@@ -208,7 +268,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }),
       reset: () => {
         localStorage.removeItem(KEY);
-        setData(buildSeed());
+        setData(seedWithEmail());
         setNow(Date.now());
       },
     };

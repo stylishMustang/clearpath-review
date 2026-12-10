@@ -6,7 +6,7 @@ Take-home project. Product reasoning, assumptions, metrics and roadmap are in [P
 
 ## What to try
 
-1. **Inbox** → open the DealHarbor email → "Import as submission". The fields are filled in from the email, the copy is pre-screened, and the hidden instruction aimed at an automated reviewer is flagged. You can also paste your own email.
+1. **Review queue** → items with "View original email" were loaded from email automatically (fields extracted, copy pre-screened, risk and urgency classified, reviewer assigned). Open the DealHarbor one: the hidden instruction aimed at an automated reviewer is flagged and never acted on. "Add email" simulates a new message arriving.
 2. **New submission** → "Load a risky example". Flags appear as you type; add library disclosures and watch them clear.
 3. Switch **Viewing as** to *Jordan Lee* → **Review queue** → select the fast-track items → approve in one click.
 4. As *Sam Okafor*, open **CP-1036** → "Insert the flags as feedback" → Request changes.
@@ -17,7 +17,7 @@ Take-home project. Product reasoning, assumptions, metrics and roadmap are in [P
 
 ## Stack
 
-- Next.js (App Router) + TypeScript + Tailwind, with shadcn/ui components (Radix) themed in a warm plum-and-bone editorial style modelled on Red Oak, a marketing-compliance vendor (Outfit typeface)
+- Next.js (App Router) + TypeScript + Tailwind, with shadcn/ui components (Radix) themed in a white, near-black and blue palette with a navy sidebar
 - State: React context persisted to `localStorage`, seeded with demo data (no backend needed)
 - Rules engine: `src/lib/rules.ts`, 18 explainable checks, each citing its regulation
 - Email intake: `src/lib/inbox.ts` (sample mailbox and rule-based parser) and `src/app/api/email-extract/route.ts` (optional Claude extraction). Email is treated as untrusted data.
@@ -28,7 +28,7 @@ src/lib/rules.ts      pre-screen rules, risk tiering, similarity, word diff
 src/lib/seed.ts       demo users, library and submissions
 src/lib/store.tsx     state, routing, SLA and audit logging
 src/lib/inbox.ts      sample emails, email parser, instruction-text detector
-src/app/              dashboard, inbox, queue, submit, review/[id], library, audit, about
+src/app/              queue (home), submit, review/[id], library, audit
 ```
 
 ## Run locally

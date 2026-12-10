@@ -16,7 +16,7 @@ function Switch({
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer group/switch inline-flex shrink-0 items-center rounded-full cursor-pointer border-2 border-transparent transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[24px] data-[size=default]:w-[42px] data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-plum data-[state=unchecked]:bg-[#ccbebe] dark:data-[state=unchecked]:bg-input/80",
+        "peer group/switch inline-flex shrink-0 items-center rounded-full cursor-pointer border-2 border-transparent transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-[24px] data-[size=default]:w-[42px] data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-plum data-[state=unchecked]:bg-[#cbd0d8] dark:data-[state=unchecked]:bg-input/80",
         className
       )}
       {...props}

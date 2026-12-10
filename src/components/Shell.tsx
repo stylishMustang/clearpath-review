@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BookCheck, ChevronsUpDown, Gauge, Inbox, Info, Mail, RotateCcw, ScrollText, ShieldCheck, SquarePen } from "lucide-react";
+import { BookCheck, ChevronsUpDown, Inbox, RotateCcw, ScrollText, ShieldCheck, SquarePen } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/bits";
 import {
@@ -26,26 +26,22 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { INBOX } from "@/lib/inbox";
 import { USERS } from "@/lib/seed";
 import { isOpen, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const NAV = [
-  { href: "/", label: "Dashboard", short: "Dashboard", icon: Gauge, tab: true },
-  { href: "/inbox", label: "Inbox", short: "Inbox", icon: Mail, tab: true },
   { href: "/queue", label: "Review queue", short: "Queue", icon: Inbox, tab: true },
   { href: "/submit", label: "New submission", short: "New", icon: SquarePen, tab: true },
   { href: "/library", label: "Approved library", short: "Library", icon: BookCheck, tab: true },
-  { href: "/audit", label: "Audit log", short: "Audit", icon: ScrollText, tab: false },
-  { href: "/about", label: "About this build", short: "About", icon: Info, tab: false },
+  { href: "/audit", label: "Audit log", short: "Audit", icon: ScrollText, tab: true },
 ];
 
 const ROLE_LABEL = { marketer: "Marketing", reviewer: "Compliance", lead: "Compliance lead" } as const;
 
 function Brand({ dark }: { dark?: boolean }) {
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-2">
+    <Link href="/queue" className="flex shrink-0 items-center gap-2">
       <span className={cn("flex size-8 items-center justify-center rounded-lg", dark ? "bg-bone text-plum" : "bg-plum text-bone")}>
         <ShieldCheck className="size-[18px]" strokeWidth={2} />
       </span>
@@ -89,12 +85,6 @@ function UserMenu({ dark, onReset }: { dark?: boolean; onReset: () => void }) {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        {NAV.filter((n) => !n.tab).map((n) => (
-          <DropdownMenuItem key={n.href} asChild className="lg:hidden">
-            <Link href={n.href}><n.icon /> {n.label}</Link>
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator className="lg:hidden" />
         <DropdownMenuItem variant="destructive" onSelect={onReset}>
           <RotateCcw /> Reset demo data
         </DropdownMenuItem>
@@ -108,9 +98,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { submissions, reset } = useStore();
   const [confirmReset, setConfirmReset] = useState(false);
   const open = submissions.filter(isOpen).length;
-  const mail = INBOX.filter((e) => !submissions.some((s) => s.source?.emailId === e.id)).length;
-  const badge = (href: string) => (href === "/queue" ? open : href === "/inbox" ? mail : 0);
-  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href) || (href === "/queue" && path.startsWith("/review")));
+  const badge = (href: string) => (href === "/queue" ? open : 0);
+  const isActive = (href: string) => path.startsWith(href) || (href === "/queue" && path.startsWith("/review"));
 
   return (
     <div className="min-h-screen">
@@ -156,7 +145,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Tab bar (phone) */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-card px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Main">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-card px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden" aria-label="Main">
         {NAV.filter((n) => n.tab).map((n) => {
           const active = isActive(n.href);
           return (

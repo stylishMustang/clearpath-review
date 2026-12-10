@@ -36,7 +36,7 @@ Marketing feels this as unpredictable turnaround, so they submit late and escala
 2. **Reuse approved language.** A library of pre-cleared disclosures and claims, inserted with one click, with owner and re-review date.
 3. **Risk-based routing and SLAs.** Each asset gets a tier from its flags plus inherent channel/product risk. High goes to counsel (72h), medium and low to the least-loaded analyst (48h / 24h). Zero-flag low-risk assets are fast-tracked and can be approved in bulk.
 4. **Diff-based re-review.** Resubmissions show a word-level diff, which flags were resolved and which are new. Near-duplicates of approved assets are surfaced as precedent.
-5. **Audit trail and metrics for free.** Every submission, flag, comment, assignment and decision is logged and exportable. The dashboard shows cycle time, SLA breaches, first-pass approval rate, workload and the most common first-draft issues.
+5. **Audit trail and metrics for free.** Every submission, flag, comment, assignment and decision is logged and exportable. The audit log supports cycle time, SLA breaches, first-pass approval rate, workload and the most common first-draft issues.
 
 **Email intake, so adoption does not depend on behaviour change.** Marketers and outside affiliates will keep emailing for a while, and affiliates may never use an internal form. The Inbox reads the shared compliance mailbox, extracts product, channel, partner, launch date and copy from each email, and creates a submission that goes through the same pre-screen and routing as everything else. A person confirms the extracted fields before the submission is created, and the copy is kept exactly as the sender wrote it. This removes the "read the email, type a tracker row" step without asking anyone to change how they send requests. Intake alone does not raise throughput; it feeds the five levers.
 
@@ -68,12 +68,12 @@ Pattern-matching for injected instructions is a tripwire, not a guarantee; it wi
 
 ## 6. What I built vs. what I didn't
 
-Built (working, in the deployed demo): email inbox import (simulated mailbox, rule-based extraction with optional Claude extraction), intake with live pre-screen, approved library, risk tiering, auto-assignment, SLA queue, bulk fast-track approval, review screen with decisions/comments/versions/diff/precedent, role switching, audit log with CSV export, dashboard, optional Claude review endpoint.
+Built (working, in the deployed demo): automatic email intake into the queue (simulated mailbox, rule-based extraction; original email kept with each item), intake with live pre-screen, approved library, risk tiering, auto-assignment, SLA queue, bulk fast-track approval, review screen with decisions/comments/versions/diff/precedent, role switching, audit log with CSV export, dashboard, optional Claude review endpoint.
 
 Deliberately not built in 24 hours:
 
 - Auth, a database and multi-user sync (demo data lives in the browser).
-- A live mailbox connection. The Inbox uses sample emails; replies to the sender (for example "changes requested") are not sent by email yet.
+- A live mailbox connection. The queue is seeded from sample emails and "Add email" simulates a new one; replies to the sender (for example "changes requested") are not sent by email yet.
 - Image, video and PDF review (OCR / vision); file uploads.
 - Notifications (Slack / email) and calendar-aware business-hour SLAs.
 - A rule editor UI for compliance (rules are code today).
@@ -104,3 +104,7 @@ After the first build I studied Red Oak, an established marketing-compliance pla
 - **The AI never approves.** Same commitment Red Oak makes publicly: automation prepares, a named person decides.
 
 Not built: parallel legal and compliance review, per-entity routing, distribution and retirement of live assets, regulatory filing, WORM storage.
+
+## Email is loaded straight into the queue
+
+There is no separate inbox to work through. Each email is turned into a queue item with no manual step: fields extracted, copy pre-screened, risk tier and launch urgency classified, reviewer assigned. The reviewer can open the original email from the queue row or the review page. The automated review is partial by design: it finds issues and prepares the item, and a named person makes every decision.

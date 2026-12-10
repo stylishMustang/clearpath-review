@@ -120,12 +120,12 @@ export default function Review() {
           </div>
           <div className="mt-2 text-sm text-muted-foreground">
             <span className="font-mono">{s.id}</span> · {PRODUCT_LABEL[s.product]} · {CHANNEL_LABEL[s.channel]}
-            {s.affiliate && <> · partner: {s.affiliate}</>} · submitted by {userById(s.submitterId)?.name} · launch {s.launchDate}
+            {s.affiliate && <> · partner: {s.affiliate}</>} · submitted by {s.source && s.submitterId === "system" ? s.source.fromName : userById(s.submitterId)?.name} · launch {s.launchDate || "not stated"}
           </div>
           {s.source && (
             <div className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
               <Mail className="size-3.5 shrink-0" />
-              <span>Imported from email: {s.source.fromName} ({s.source.from}), “{s.source.subject}”. Fields extracted by {s.source.extractedBy === "ai" ? "AI" : "rules"} and confirmed by a person.</span>
+              <span>Loaded automatically from email: {s.source.fromName} ({s.source.from}), “{s.source.subject}”.</span>
             </div>
           )}
         </div>
@@ -292,6 +292,22 @@ export default function Review() {
                   <SectionLabel>Disclosure wording in force at approval</SectionLabel>
                   <div className="max-h-32 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
                 </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {s.source?.body && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-1.5"><Mail className="size-4" />Original email</CardTitle>
+                <CardDescription>{s.source.fromName} · {s.source.from}{s.source.receivedAt && <> · {fmtDate(s.source.receivedAt)}</>}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="text-sm font-medium">{s.source.subject}</div>
+                <div className="max-h-56 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{s.source.body}</div>
+                {!!s.source.notes?.length && (
+                  <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-orange">{s.source.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+                )}
               </CardContent>
             </Card>
           )}

@@ -12,7 +12,7 @@ const TINT = {
   orange: "bg-chip-orange text-ink-orange",
   green: "bg-chip-green text-ink-green",
   blue: "bg-chip-blue text-ink-blue",
-  gray: "bg-chip-gray text-[#563346]",
+  gray: "bg-chip-gray text-[#374151]",
 } as const;
 const DOT = { red: "bg-tone-red", orange: "bg-tone-orange", green: "bg-tone-green", blue: "bg-tone-blue", gray: "bg-tone-gray" } as const;
 type Tone = keyof typeof TINT;
@@ -148,7 +148,7 @@ export function SectionLabel({ children, className }: { children: React.ReactNod
   return <div className={cn("eyebrow mb-1.5 text-xs!", className)}>{children}</div>;
 }
 
-const AVATAR = ["bg-tone-rust", "bg-tone-teal", "bg-tone-indigo", "bg-tone-green", "bg-tone-blue", "bg-tone-wine", "bg-[#7d5000]"];
+const AVATAR = ["bg-tone-rust", "bg-tone-teal", "bg-tone-indigo", "bg-tone-green", "bg-tone-blue", "bg-tone-wine", "bg-[#374151]"];
 export function UserAvatar({ user, size = "default", className }: { user?: Pick<User, "id" | "name">; size?: "sm" | "default" | "lg"; className?: string }) {
   const name = user?.name ?? "?";
   const initials = name.split(" ").map((w) => w[0]).slice(0, 2).join("");

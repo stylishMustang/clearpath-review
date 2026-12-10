@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -26,64 +26,64 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   /* Surfaces: bone ground, paper raised, sand wells */
-  --color-fill: #f5f0e8;
-  --color-fill-strong: #e5dcd7;
-  --color-sand: #fbeedc;
-  --color-plum: #350f27;
-  --color-plum-deep: #250d20;
-  --color-bone: #f5f0e8;
-  --color-gold: #e5b060;
+  --color-fill: #f5f6f8;
+  --color-fill-strong: #e8eaee;
+  --color-sand: #eef4fd;
+  --color-plum: #0a0a0a;
+  --color-plum-deep: #0b1437;
+  --color-bone: #ffffff;
+  --color-gold: #8ab4f8;
   /* Solid tones for icons, bars and numbered pins */
-  --color-tone-red: #c73a24;
-  --color-tone-orange: #bf830d;
-  --color-tone-green: #438968;
-  --color-tone-blue: #587aad;
-  --color-tone-indigo: #5d3d83;
-  --color-tone-teal: #006974;
-  --color-tone-gray: #917881;
-  --color-tone-rust: #8d4216;
-  --color-tone-wine: #824459;
+  --color-tone-red: #dc2626;
+  --color-tone-orange: #d97706;
+  --color-tone-green: #059669;
+  --color-tone-blue: #0f74cc;
+  --color-tone-indigo: #5b4ee0;
+  --color-tone-teal: #0e7490;
+  --color-tone-gray: #6b7280;
+  --color-tone-rust: #1e3a8a;
+  --color-tone-wine: #0f74cc;
   /* Text on light and on chip backgrounds */
-  --color-ink-red: #790700;
-  --color-ink-orange: #5a3500;
-  --color-ink-green: #014b31;
-  --color-ink-blue: #273f63;
-  --color-ink-amber: #7d5000;
+  --color-ink-red: #991b1b;
+  --color-ink-orange: #92400e;
+  --color-ink-green: #065f46;
+  --color-ink-blue: #0b5cab;
+  --color-ink-amber: #0f74cc;
   /* Status chips */
-  --color-chip-red: #ffd6c3;
-  --color-chip-orange: #ffe8a9;
-  --color-chip-green: #d3fce5;
-  --color-chip-blue: #daf2ff;
-  --color-chip-gray: #e5dcd7;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 12px;
-  --radius-3xl: 24px;
-  --radius-4xl: 28px;
+  --color-chip-red: #fee2e2;
+  --color-chip-orange: #fef3c7;
+  --color-chip-green: #d1fae5;
+  --color-chip-blue: #dbeafe;
+  --color-chip-gray: #eceef1;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 12px;
+  --radius-4xl: 16px;
 }
 
 :root {
   --radius: 0.5rem;
-  --background: #f5f0e8;
-  --foreground: #350f27;
-  --card: #fffdfc;
-  --card-foreground: #350f27;
-  --popover: #fffdfc;
-  --popover-foreground: #350f27;
-  --primary: #350f27;
-  --primary-foreground: #f5f0e8;
-  --secondary: #f5f0e8;
-  --secondary-foreground: #350f27;
-  --muted: #f5f0e8;
-  --muted-foreground: #735462;
-  --accent: #f5f0e8;
-  --accent-foreground: #350f27;
-  --destructive: #a32511;
-  --border: #e5dcd7;
-  --input: #ccbebe;
-  --ring: #350f27;
+  --background: #fafbfc;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f6f8;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f5f6f8;
+  --muted-foreground: #5c6370;
+  --accent: #f5f6f8;
+  --accent-foreground: #0a0a0a;
+  --destructive: #dc2626;
+  --border: #e6e8ec;
+  --input: #d3d7de;
+  --ring: #0f74cc;
 }
 
 @layer base {
@@ -102,7 +102,7 @@
     letter-spacing: -0.015em;
   }
   ::selection {
-    background: #ffe8a9;
+    background: #dbeafe;
   }
 }
 
@@ -120,8 +120,8 @@
   .on-dark {
     color: var(--color-bone);
     background:
-      radial-gradient(120% 140% at 100% 0%, rgb(130 68 89 / 0.55) 0%, transparent 55%),
-      linear-gradient(135deg, #350f27 0%, #460824 100%);
+      radial-gradient(120% 140% at 100% 0%, rgb(47 111 208 / 0.55) 0%, transparent 55%),
+      linear-gradient(135deg, #0a0a0a 0%, #0b1437 100%);
   }
   .on-dark .eyebrow {
     color: var(--color-gold);

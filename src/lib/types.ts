@@ -97,6 +97,12 @@ export interface EmailSource {
   subject: string;
   /** How the fields were extracted from the email. */
   extractedBy: "rules" | "ai";
+  /** The original message, kept with the submission. */
+  body?: string;
+  receivedAt?: string;
+  company?: string;
+  /** Things the extractor was unsure about. */
+  notes?: string[];
 }
 
 export interface AuditEvent {
