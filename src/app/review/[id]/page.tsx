@@ -12,7 +12,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AtSign, BadgeCheck, Bell, ChevronDown, ChevronLeft, CircleCheck, History, ListPlus, Mail, PencilLine, Play, Send, Sparkles, UserRoundPen } from "lucide-react";
+import { injectionSignal } from "@/lib/inbox";
+import { AtSign, BadgeCheck, Bell, ChevronDown, ChevronLeft, CircleCheck, History, ListPlus, Mail, OctagonAlert, PencilLine, Play, Send, Sparkles, UserRoundPen } from "lucide-react";
 import { toast } from "sonner";
 import { CopyEditor, type CopyValue } from "@/components/CopyEditor";
 import { disclosureStates, FlagCard, fmtDate, Marked, Pill, SectionLabel, SlaChip, StatusBadge, TierBadge, UserAvatar } from "@/components/bits";
@@ -529,6 +530,12 @@ export default function Review() {
         {s.source?.body && (
           <Fold icon={<Mail className="size-4" />} title="Original email" meta={`${s.source.fromName} · ${s.source.from}`}>
                 <div className="text-sm font-medium">{s.source.subject}</div>
+                {injectionSignal(s.source.body) && (
+                  <div className="flex gap-2 rounded-xl bg-chip-red p-3 text-sm text-ink-red">
+                    <OctagonAlert className="mt-0.5 size-4 shrink-0" />
+                    <span>This email contains text addressed to an automated reviewer. It was treated as data, flagged, and never acted on.</span>
+                  </div>
+                )}
                 <div className="max-h-56 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{s.source.body}</div>
                 {!!s.source.notes?.length && (
                   <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-orange">{s.source.notes.map((n) => <li key={n}>{n}</li>)}</ul>

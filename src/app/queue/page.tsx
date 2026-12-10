@@ -8,11 +8,10 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Mail, OctagonAlert, RefreshCw, Search, Sparkles, Zap } from "lucide-react";
+import { RefreshCw, Search, Sparkles, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Pill, SlaChip, StatusBadge, TierBadge, UserAvatar, fmtDate } from "@/components/bits";
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { INCOMING, injectionSignal } from "@/lib/inbox";
+import { INCOMING } from "@/lib/inbox";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,8 +42,6 @@ export default function Queue() {
       toast.success(`1 new email loaded as ${id}`, { description: `From ${next.fromName}: “${next.subject}”` });
     }, 700);
   }
-  const [emailId, setEmailId] = useState<string | null>(null);
-  const shown = submissions.find((s) => s.id === emailId);
   const isMarketer = user.role === "marketer";
   const [tab, setTab] = useState<Tab>("open");
   const [scope, setScope] = useState<"mine" | "all">(user.role === "lead" ? "all" : "mine");
@@ -133,11 +130,6 @@ export default function Queue() {
                       <span className="font-mono">{s.id}</span> · v{v.n} · {s.source && s.submitterId === "system" ? s.source.fromName : userById(s.submitterId)?.name}
                       {s.affiliate && <> · partner: {s.affiliate}</>}
                     </div>
-                    {s.source?.body && (
-                      <button onClick={() => setEmailId(s.id)} className="mt-1.5 inline-flex cursor-pointer items-center gap-1 rounded-md border border-border bg-fill px-1.5 py-0.5 text-xs font-medium hover:bg-fill-strong">
-                        <Mail className="size-3" />View original email
-                      </button>
-                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{PRODUCT_LABEL[s.product]}<div className="text-xs text-muted-foreground">{CHANNEL_LABEL[s.channel]}</div></TableCell>
                   <TableCell>
@@ -178,45 +170,6 @@ export default function Queue() {
           </TableBody>
         </Table>
       </Card>
-
-      {/* Original email behind an auto-loaded item */}
-      <AlertDialog open={!!shown} onOpenChange={(o) => !o && setEmailId(null)}>
-        <AlertDialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-          {shown?.source && (
-            <>
-              <AlertDialogHeader className="text-left sm:text-left">
-                <AlertDialogTitle>{shown.source.subject}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  From {shown.source.fromName} ({shown.source.from}){shown.source.company ? ` · partner: ${shown.source.company}` : " · ClearPath employee"}
-                  {shown.source.receivedAt && <> · received {fmtDate(shown.source.receivedAt)}</>}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              {injectionSignal(shown.source.body ?? "") && (
-                <div className="flex gap-2 rounded-xl bg-chip-red p-3 text-sm text-ink-red">
-                  <OctagonAlert className="mt-0.5 size-4 shrink-0" />
-                  <span>This email contains text addressed to an automated reviewer. It was treated as data, flagged, and never acted on.</span>
-                </div>
-              )}
-              <div className="max-h-64 overflow-y-auto rounded-xl border border-border bg-fill p-3.5 text-sm leading-relaxed whitespace-pre-wrap">{shown.source.body}</div>
-              <div>
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm sm:grid-cols-4">
-                  <div><dt className="text-xs text-muted-foreground">Classified as</dt><dd className="font-medium">{PRODUCT_LABEL[shown.product]} · {CHANNEL_LABEL[shown.channel]}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Risk</dt><dd><TierBadge tier={tierOf(shown)} /></dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Urgency</dt><dd className="font-medium">{urgency(shown, now).label}{shown.launchDate && ` · ${shown.launchDate}`}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Routed to</dt><dd className="font-medium">{userById(shown.assigneeId)?.name ?? "Unassigned"}</dd></div>
-                </dl>
-                {!!shown.source.notes?.length && (
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-ink-orange">{shown.source.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-                )}
-              </div>
-              <AlertDialogFooter>
-                <AlertDialogCancel variant="outline">Close</AlertDialogCancel>
-                <Button asChild><Link href={`/review/${shown.id}`}>Open review</Link></Button>
-              </AlertDialogFooter>
-            </>
-          )}
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

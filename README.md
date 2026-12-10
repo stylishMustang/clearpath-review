@@ -16,7 +16,7 @@ The demo opens on the review queue. Use the user menu at the bottom of the sideb
 
 Every item arrived by email. Each row shows the product, risk tier, pre-screen result, reviewer, urgency and time left on the review SLA. The refresh icon in the toolbar checks for new email: a risky affiliate listing arrives first, then a routine internal request.
 
-Click "View original email" on a row to read the message and see how it was classified. The item from DealHarbor contains a hidden instruction aimed at an automated reviewer. It is flagged as high severity and never acted on.
+Open the item from DealHarbor and expand "Original email" at the bottom of the review page. The email contains a hidden instruction aimed at an automated reviewer. It is flagged as high severity and never acted on.
 
 ![Original email with an instruction aimed at an automated reviewer](docs/images/original-email.png)
 
