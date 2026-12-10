@@ -106,10 +106,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       {/* Sidebar (desktop) */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-plum-deep px-3 pt-5 pb-4 text-bone lg:flex">
         <div className="px-2"><Brand dark /></div>
-        <Link href="/submit" className="mt-6 flex h-10 items-center justify-center gap-2 rounded-lg bg-bone text-[15px] font-medium text-plum transition-colors hover:bg-white">
-          <SquarePen className="size-4" />Submit for review
-        </Link>
-        <nav className="mt-5 flex-1 space-y-0.5" aria-label="Main">
+        <nav className="mt-6 flex-1 space-y-0.5" aria-label="Main">
           {NAV.map((n) => {
             const active = isActive(n.href);
             return (
