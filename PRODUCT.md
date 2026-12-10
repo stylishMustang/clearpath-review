@@ -39,7 +39,7 @@ The design principle: keep email as the front door, and make the review itself w
 
 ### Email goes straight into the queue
 
-Each email sent to the review mailbox becomes a queue item with no manual step. The product, channel, partner, launch date and copy are extracted; the copy is pre-screened; risk and urgency are classified; a reviewer is assigned. The original email stays attached to the item and can be opened from the queue row or the review page. There is no separate inbox to work through.
+Each email sent to the review mailbox becomes a queue item with no manual step. The product, channel, partner, launch date and copy are extracted; the copy is pre-screened; risk and urgency are classified; a reviewer is assigned. The original email stays attached to the item and can be opened from the review page. There is no separate inbox to work through.
 
 Marketers who prefer a form can use New submission, which runs the same pre-screen live as they type.
 
