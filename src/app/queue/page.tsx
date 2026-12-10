@@ -9,7 +9,6 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescript
 import { injectionSignal } from "@/lib/inbox";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,7 +21,7 @@ type Tab = "open" | "changes" | "decided";
 const TABS: [Tab, string][] = [["open", "Open"], ["changes", "With marketing"], ["decided", "Decided"]];
 
 export default function Queue() {
-  const { submissions, now, user, decide, claim } = useStore();
+  const { submissions, now, user, claim } = useStore();
   const [emailId, setEmailId] = useState<string | null>(null);
   const shown = submissions.find((s) => s.id === emailId);
   const isMarketer = user.role === "marketer";
@@ -30,7 +29,6 @@ export default function Queue() {
   const [scope, setScope] = useState<"mine" | "all">(user.role === "lead" ? "all" : "mine");
   const [tier, setTier] = useState<RiskTier | "all">("all");
   const [q, setQ] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
 
   const rows = useMemo(() => {
     let r = submissions.filter((s) =>
@@ -49,15 +47,12 @@ export default function Queue() {
 
   const count = (t: Tab) =>
     submissions.filter((s) => (t === "open" ? isOpen(s) : t === "changes" ? s.status === "changes_requested" : !!s.decidedAt)).length;
-  const ftRows = rows.filter(fastTrack);
-  const pickedFT = picked.filter((id) => ftRows.some((s) => s.id === id));
-  const showBulk = !isMarketer && tab === "open" && ftRows.length > 0;
 
   return (
     <div>
       <h1 className="sr-only">Review queue</h1>
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <Tabs value={tab} onValueChange={(t) => { setTab(t as Tab); setPicked([]); }}>
+        <Tabs value={tab} onValueChange={(t) => setTab(t as Tab)}>
           <TabsList>
             {TABS.map(([t, l]) => (
               <TabsTrigger key={t} value={t}>{l} <span className="font-normal text-muted-foreground tabular-nums">{count(t)}</span></TabsTrigger>
@@ -86,33 +81,11 @@ export default function Queue() {
         </div>
       </div>
 
-      {showBulk && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-chip-green px-4 py-2.5">
-          <Zap className="size-4 text-ink-green" />
-          <span className="flex-1 text-sm text-ink-green">
-            <b>{ftRows.length} fast-track {ftRows.length === 1 ? "item" : "items"}</b> with zero flags and low risk.
-          </span>
-          <Button variant="outline" size="sm" onClick={() => setPicked(ftRows.map((s) => s.id))}>Select all {ftRows.length}</Button>
-          <Button
-            size="sm"
-            disabled={!pickedFT.length}
-            onClick={() => {
-              decide(pickedFT, "approved", "Fast-track approval: zero pre-screen flags, low risk.");
-              toast.success(`Approved ${pickedFT.length} ${pickedFT.length === 1 ? "asset" : "assets"}`);
-              setPicked([]);
-            }}
-          >
-            Approve selected ({pickedFT.length})
-          </Button>
-        </div>
-      )}
-
       <Card className="overflow-hidden py-1">
         <Table className="min-w-[1000px]">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-10 pl-5"></TableHead>
-              <TableHead>Asset</TableHead>
+              <TableHead className="pl-5">Asset</TableHead>
               <TableHead>Product</TableHead>
               <TableHead>Risk</TableHead>
               <TableHead>Auto-review</TableHead>
@@ -129,17 +102,8 @@ export default function Queue() {
               const hi = v.flags.filter((f) => f.severity === "high").length;
               const reviewer = userById(s.assigneeId);
               return (
-                <TableRow key={s.id} data-state={picked.includes(s.id) ? "selected" : undefined}>
-                  <TableCell className="pl-5">
-                    {ft && !isMarketer && (
-                      <Checkbox
-                        aria-label={`Select ${s.id}`}
-                        checked={picked.includes(s.id)}
-                        onCheckedChange={(c) => setPicked((p) => (c ? [...p, s.id] : p.filter((x) => x !== s.id)))}
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell className="max-w-[300px] min-w-[220px]">
+                <TableRow key={s.id}>
+                  <TableCell className="max-w-[300px] min-w-[220px] pl-5">
                     <Link href={`/review/${s.id}`} className="text-[15px] font-medium hover:underline">{s.title}</Link>
                     <div className="mt-0.5 text-xs text-muted-foreground">
                       <span className="font-mono">{s.id}</span> · v{v.n} · {s.source && s.submitterId === "system" ? s.source.fromName : userById(s.submitterId)?.name}
@@ -187,7 +151,7 @@ export default function Queue() {
               );
             })}
             {!rows.length && (
-              <TableRow className="hover:bg-transparent"><TableCell colSpan={9} className="py-12 text-center text-muted-foreground">Nothing here. Try “Everyone” or another tab.</TableCell></TableRow>
+              <TableRow className="hover:bg-transparent"><TableCell colSpan={8} className="py-12 text-center text-muted-foreground">Nothing here. Try “Everyone” or another tab.</TableCell></TableRow>
             )}
           </TableBody>
         </Table>
