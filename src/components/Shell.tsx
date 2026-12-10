@@ -124,7 +124,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         <UserMenu dark onReset={() => setConfirmReset(true)} />
-        <p className="mt-3 px-2 text-[11px] leading-snug text-bone/55">Demo for a fictional company. Data stays in this browser. Not legal advice.</p>
       </aside>
 
       {/* Top bar (phone) */}
@@ -135,7 +134,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <main className="px-4 pt-5 pb-28 sm:px-6 lg:pt-8 lg:pb-12 lg:pl-60">
         <div className="mx-auto max-w-[1240px] lg:px-8">{children}</div>
-        <p className="mt-10 text-center text-xs text-muted-foreground lg:hidden">Demo for a fictional company. Data stays in this browser. Not legal advice.</p>
       </main>
 
       {/* Tab bar (phone) */}
