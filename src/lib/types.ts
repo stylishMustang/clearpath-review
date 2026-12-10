@@ -100,7 +100,7 @@ export interface Submission {
 
 export interface EmailNotice {
   at: string;
-  kind: "mention" | "assigned";
+  kind: "mention" | "assigned" | "removed" | "comment";
   toId: string;
   to: string;
   subject: string;

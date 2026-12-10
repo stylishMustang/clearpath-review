@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Mail, OctagonAlert, Search, Sparkles, Zap } from "lucide-react";
+import { Mail, OctagonAlert, RefreshCw, Search, Sparkles, Zap } from "lucide-react";
+import { toast } from "sonner";
 import { Pill, SlaChip, StatusBadge, TierBadge, UserAvatar, fmtDate } from "@/components/bits";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { injectionSignal } from "@/lib/inbox";
+import { INCOMING, injectionSignal } from "@/lib/inbox";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,22 @@ type Tab = "open" | "changes" | "decided";
 const TABS: [Tab, string][] = [["open", "Open"], ["changes", "With marketing"], ["decided", "Decided"]];
 
 export default function Queue() {
-  const { submissions, now, user } = useStore();
+  const { submissions, now, user, ingestEmail } = useStore();
+  const [checking, setChecking] = useState(false);
+
+  /** Stands in for checking the review mailbox: each refresh brings in the next waiting sample email, if any. */
+  function refresh() {
+    setChecking(true);
+    setTimeout(() => {
+      setChecking(false);
+      const next = INCOMING.find((e) => !submissions.some((s) => s.source?.emailId === e.id));
+      if (!next) return void toast("No new emails", { description: "The queue is up to date." });
+      const id = ingestEmail(next);
+      setTab("open");
+      setScope("all");
+      toast.success(`1 new email loaded as ${id}`, { description: `From ${next.fromName}: “${next.subject}”` });
+    }, 700);
+  }
   const [emailId, setEmailId] = useState<string | null>(null);
   const shown = submissions.find((s) => s.id === emailId);
   const isMarketer = user.role === "marketer";
@@ -78,6 +94,9 @@ export default function Queue() {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="h-10 pl-9" placeholder="Search ID, title, partner" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        <Button variant="outline" size="icon" className="size-10" aria-label="Check for new emails" title="Check for new emails" disabled={checking} onClick={refresh}>
+          <RefreshCw className={checking ? "animate-spin" : undefined} />
+        </Button>
       </div>
 
       <Card className="overflow-hidden py-1">

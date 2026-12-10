@@ -290,6 +290,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             s.assigneeId = rest[0];
             s.coReviewers = rest.slice(1);
             log(user.id, id, "Reviewer removed", u.name);
+            if (userId !== user.id) {
+              s.notices = [...(s.notices ?? []), {
+                at: new Date().toISOString(), kind: "removed", toId: u.id, to: emailOf(u),
+                subject: `You were removed as a reviewer on ${s.id}: ${s.title}`,
+                body: `${user.name} removed you as a reviewer on “${s.title}” (${s.id}). No action is needed.`,
+              }];
+              log("system", id, "Reviewer notified", `Email to ${u.name} <${emailOf(u)}> about removal (simulated send)`);
+            }
             return;
           }
           if (!s.assigneeId) s.assigneeId = userId;
@@ -343,6 +351,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }];
             log("system", id, "Mention emailed", `To ${u.name} <${emailOf(u)}> (simulated send)`);
           }
+          // Everyone else on the item (reviewers and the internal submitter) follows the thread.
+          const followers = USERS.filter((u) => u.id !== user.id && !mentions.includes(u) && (reviewersOf(s).includes(u.id) || u.id === s.submitterId));
+          for (const u of followers) {
+            s.notices = [...(s.notices ?? []), {
+              at, kind: "comment", toId: u.id, to: emailOf(u),
+              subject: `${user.name} commented on ${s.id}: ${s.title}`,
+              body: text,
+            }];
+          }
+          if (followers.length) log("system", id, "Comment emailed", `To ${followers.map((u) => u.name).join(", ")} (simulated send)`);
         }),
       attachAI: (id, ai) =>
         mutate((d, log) => {

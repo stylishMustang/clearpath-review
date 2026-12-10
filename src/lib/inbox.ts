@@ -282,3 +282,46 @@ export function parseEmail(email: Pick<InboxEmail, "subject" | "body" | "company
     notes,
   };
 }
+
+/** Emails that "arrive" later in the demo, one per refresh of the queue. */
+export const INCOMING: InboxEmail[] = [
+  {
+    id: "em-new-01",
+    fromName: "Hannah Cole",
+    from: "hannah@cardcompare.example",
+    company: "CardCompare",
+    subject: "Cashback Card listing - needs sign-off today",
+    hoursAgo: 0,
+    body: `Hi ClearPath team,
+
+We'd like to publish this listing tomorrow morning. Can you approve today?
+
+Headline: Guaranteed approval on the ClearPath Cashback Card
+Body: Everyone gets approved, no credit check. 0% APR and no fees ever. Apply now, offer ends tonight!
+Disclosures: Terms apply.
+URL: https://www.clearpath.example/cashback-card?src=cardcompare
+
+Thanks,
+Hannah
+CardCompare`,
+  },
+  {
+    id: "em-new-02",
+    fromName: "Priya Shah",
+    from: "priya.shah@clearpath.example",
+    userId: "u-priya",
+    subject: "For review: spring landing page headline test",
+    hoursAgo: 0,
+    body: `Hi team,
+
+Small headline test for the personal loan landing page, launching January 20.
+
+Headline: One loan. One fixed monthly payment.
+Body: See your personal loan options online in minutes and choose the term that fits your budget.
+Disclosures: Checking your rate won't affect your credit score. Checking your rate uses a soft credit inquiry; if you accept an offer, a hard inquiry will be made, which may affect your score. Annual Percentage Rate (APR) ranges from 8.99% to 29.99% and depends on credit, income and other factors. Example: a $10,000 loan with a 36-month term at 14.99% APR has 36 monthly payments of $346.60. Subject to credit approval. Not all applicants will qualify. Loans made by ClearPath Bank, N.A., Member FDIC.
+Landing page: https://www.clearpath.example/personal-loans
+
+Thanks,
+Priya`,
+  },
+];

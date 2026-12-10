@@ -281,7 +281,7 @@ export default function Review() {
                 {s.notices.map((n) => (
                   <li key={n.at + n.toId + n.kind} className="flex items-center gap-1.5">
                     <Bell className="size-3 shrink-0" />
-                    <span>{userById(n.toId)?.name} was emailed ({n.kind === "mention" ? "tagged in a comment" : "assigned as reviewer"}) · {fmtDate(n.at)} · simulated</span>
+                    <span>{userById(n.toId)?.name} was emailed ({n.kind === "mention" ? "tagged in a comment" : n.kind === "comment" ? "new comment" : n.kind === "removed" ? "removed as reviewer" : "added as reviewer"}) · {fmtDate(n.at)} · simulated</span>
                   </li>
                 ))}
               </ul>
