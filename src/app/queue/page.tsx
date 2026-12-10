@@ -6,8 +6,6 @@ import { Mail, OctagonAlert, Search, Sparkles, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Pill, SlaChip, StatusBadge, TierBadge, UserAvatar, fmtDate } from "@/components/bits";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { injectionSignal } from "@/lib/inbox";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -24,10 +22,8 @@ type Tab = "open" | "changes" | "decided";
 const TABS: [Tab, string][] = [["open", "Open"], ["changes", "With marketing"], ["decided", "Decided"]];
 
 export default function Queue() {
-  const { submissions, now, user, decide, claim, ingestEmail } = useStore();
+  const { submissions, now, user, decide, claim } = useStore();
   const [emailId, setEmailId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ fromName: "", from: "", subject: "", body: "" });
   const shown = submissions.find((s) => s.id === emailId);
   const isMarketer = user.role === "marketer";
   const [tab, setTab] = useState<Tab>("open");
@@ -87,10 +83,6 @@ export default function Queue() {
         <div className="relative w-full sm:w-60">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="h-10 pl-9" placeholder="Search ID, title, partner" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <div className="flex gap-2 sm:ml-auto">
-          <Button variant="outline" onClick={() => setAdding(true)}><Mail />Add email</Button>
-          <Button asChild><Link href="/submit">New submission</Link></Button>
         </div>
       </div>
 
@@ -241,49 +233,6 @@ export default function Queue() {
               </AlertDialogFooter>
             </>
           )}
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Simulate a new email arriving */}
-      <AlertDialog open={adding} onOpenChange={setAdding}>
-        <AlertDialogContent className="sm:max-w-xl">
-          <AlertDialogHeader className="text-left sm:text-left">
-            <AlertDialogTitle>Add an email</AlertDialogTitle>
-            <AlertDialogDescription>Stands in for a message arriving at compliance-review@clearpath.example. It is loaded, screened and routed with no further steps.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label htmlFor="em-name">From (name)</Label><Input id="em-name" value={draft.fromName} onChange={(e) => setDraft({ ...draft, fromName: e.target.value })} placeholder="Tyler Brooks" /></div>
-            <div className="space-y-1.5"><Label htmlFor="em-from">From (address)</Label><Input id="em-from" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} placeholder="tyler@loanscout.example" /></div>
-            <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="em-subj">Subject</Label><Input id="em-subj" value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} /></div>
-            <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="em-body">Message</Label><Textarea id="em-body" className="min-h-40" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} placeholder="Paste the email, including the copy to review." /></div>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="outline">Cancel</AlertDialogCancel>
-            <Button
-              disabled={!draft.subject.trim() || !draft.body.trim()}
-              onClick={() => {
-                const from = draft.from.trim() || "unknown@sender.example";
-                const domain = from.split("@")[1] ?? "";
-                const internal = domain === "clearpath.example";
-                const id = ingestEmail({
-                  id: `em-${Date.now()}`,
-                  fromName: draft.fromName.trim() || from,
-                  from,
-                  company: internal ? undefined : domain.split(".")[0].replace(/^./, (c) => c.toUpperCase()) || "External sender",
-                  subject: draft.subject.trim(),
-                  hoursAgo: 0,
-                  body: draft.body,
-                });
-                setAdding(false);
-                setDraft({ fromName: "", from: "", subject: "", body: "" });
-                setTab("open");
-                setScope("all");
-                toast.success(`Email loaded as ${id}`);
-              }}
-            >
-              Load into queue
-            </Button>
-          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>

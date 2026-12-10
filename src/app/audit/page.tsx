@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Download, Plus, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { fmtDate, PageHeader, Pill, UserAvatar } from "@/components/bits";
+import { fmtDate, Pill, UserAvatar } from "@/components/bits";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -45,7 +45,15 @@ export default function Audit() {
 
   return (
     <div>
-      <PageHeader eyebrow="Books and records" title="Audit log & rules">
+      <h1 className="sr-only">Audit log &amp; rules</h1>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <Tabs value={tab} onValueChange={(t) => setTab(t as "log" | "rules")}>
+        <TabsList>
+          <TabsTrigger value="log">Audit log <span className="font-normal text-muted-foreground tabular-nums">{audit.length}</span></TabsTrigger>
+          <TabsTrigger value="rules">Rules <span className="font-normal text-muted-foreground tabular-nums">{RULES.length + customRules.length}</span></TabsTrigger>
+        </TabsList>
+      </Tabs>
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
         {tab === "log" ? (
           <>
             <div className="relative w-full sm:w-60">
@@ -57,14 +65,8 @@ export default function Audit() {
         ) : (
           canEdit && <Button onClick={() => setAdding(true)}><Plus />Add rule</Button>
         )}
-      </PageHeader>
-
-      <Tabs value={tab} onValueChange={(t) => setTab(t as "log" | "rules")} className="mb-3">
-        <TabsList>
-          <TabsTrigger value="log">Audit log <span className="font-normal text-muted-foreground tabular-nums">{audit.length}</span></TabsTrigger>
-          <TabsTrigger value="rules">Rules <span className="font-normal text-muted-foreground tabular-nums">{RULES.length + customRules.length}</span></TabsTrigger>
-        </TabsList>
-      </Tabs>
+        </div>
+      </div>
 
       {tab === "log" ? (
         <Card className="overflow-hidden py-1">

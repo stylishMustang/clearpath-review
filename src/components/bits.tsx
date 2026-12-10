@@ -129,17 +129,13 @@ export function fmtDate(iso: string): string {
   return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** Compact tool header: eyebrow, title, one line of context, and the page's actions. */
-export function PageHeader({ eyebrow, title, sub, children }: { eyebrow?: string; title: string; sub?: string; children?: React.ReactNode }) {
+/** Page actions only. The sidebar already names the page, so the title is kept for screen readers alone. */
+export function PageHeader({ title, children }: { eyebrow?: string; title: string; sub?: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-border pb-5">
-      <div className="min-w-0">
-        {eyebrow && <div className="eyebrow mb-1 text-xs!">{eyebrow}</div>}
-        <h1 className="text-[28px] leading-tight font-medium">{title}</h1>
-        {sub && <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">{sub}</p>}
-      </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-    </div>
+    <>
+      <h1 className="sr-only">{title}</h1>
+      {children && <div className="mb-3 flex flex-wrap items-center justify-end gap-2">{children}</div>}
+    </>
   );
 }
 
