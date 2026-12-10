@@ -61,7 +61,7 @@ Each item gets a risk tier from its flags plus the inherent risk of its product 
 - **Reviewers.** One or more reviewers per item. A reviewer or lead can add or remove people from the review page, for example to bring in counsel alongside an analyst.
 - **Discussion.** Comments support @mentions. The pre-screen findings can be inserted into a comment as feedback in one click.
 - **Start review.** A reviewer reads the copy on its own first. Starting the review reveals the automated findings beside the copy.
-- **Suggested changes.** A reviewer proposes wording by selecting text in the copy, or by accepting a rule's rewrite. The submitter applies suggestions with one click, which creates a new version that is screened again. Reviewers never edit copy directly, so the record shows who proposed and who accepted each change.
+- **Suggested changes.** Once a review starts, the rules list the wording they can supply: a safe rewrite of a flagged phrase, or the approved disclosure that is missing. Anyone on the item can apply these with one click. A reviewer can also propose their own wording by selecting text in the copy; the submitter applies those. Every applied change creates a new version that is screened again, and the audit log records who applied what.
 - **Finish review.** One action offers Approve, Request changes or Reject, with a summary. Approving a version that still has high-severity flags is allowed but shows a warning and is recorded as an override.
 - **Versions and diff.** A resubmission becomes the next version. The reviewer sees a word-level diff and which flags were resolved or are new, instead of re-reading the whole asset.
 - **Precedent.** Near-duplicates of already approved assets are surfaced.

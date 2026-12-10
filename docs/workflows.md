@@ -39,7 +39,8 @@ The sample mailbox is ingested when the demo data is first created (`seedWithEma
 On the review page (`src/app/review/[id]/page.tsx`):
 
 - **Start review.** Findings and pins are hidden from a reviewer until they click "Start review" (page state, not stored).
-- **Suggested changes** go through `suggest()`. The submitter accepts them with `applySuggestions()`, which adds a version and screens it; `dismissSuggestion()` closes one without applying it. Open suggestions are quoted in the reply to the sender when changes are requested.
+- **Rule suggestions** are worked out on the page from the current flags (a rule's `fix`, or library text it points to) and applied with `applyEdits()`, which adds a version and screens it.
+- **Reviewer suggestions** go through `suggest()`. The submitter accepts them with `applySuggestions()`, which adds a version and screens it; `dismissSuggestion()` closes one without applying it. Open suggestions are quoted in the reply to the sender when changes are requested.
 - **Findings** are drawn on the copy by `Marked` (`src/components/bits.tsx`), which finds each flag's `match` text and wraps it with a numbered highlight.
 - **Comments** go through `comment()`. Names written as `@Full Name` are recognised as mentions.
 - **The decision** goes through `decide()` with one of `approved`, `changes_requested` or `rejected`. A summary is required for the last two.

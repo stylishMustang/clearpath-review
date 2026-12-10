@@ -27,7 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { wordDiff } from "@/lib/rules";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { USERS, userById } from "@/lib/seed";
-import { dueAt, isOpen, latest, precedent, reviewersOf, tierOf, useStore } from "@/lib/store";
+import { dueAt, isOpen, latest, precedent, reviewersOf, tierOf, useStore, type CopyEdit } from "@/lib/store";
 import { CHANNEL_LABEL, PRODUCT_LABEL, type AIResult, type Suggestion } from "@/lib/types";
 
 function Diff({ a, b }: { a: string; b: string }) {
@@ -124,8 +124,33 @@ export default function Review() {
   const shownFlags = showReview ? v.flags : [];
   const suggestions = s.suggestions ?? [];
   const openSuggestions = suggestions.filter((g) => g.status === "open");
-  const canApply = isOwner && s.status !== "approved" && s.status !== "rejected";
+  const undecided = s.status !== "approved" && s.status !== "rejected";
+  const canApply = undecided && (isOwner || canReview);
   const fieldOf = (text: string) => (["headline", "body", "disclosures"] as const).find((f) => cur[f].includes(text));
+
+  // Wording the rules can supply themselves: a safe rewrite of the matched phrase, or approved library text to add.
+  const ruleEdits: (CopyEdit & { n: number })[] = [];
+  if (showReview && undecided && v.n === cur.n) {
+    const seen = new Set<string>();
+    cur.flags.forEach((f, i) => {
+      const field = f.match ? fieldOf(f.match) : undefined;
+      if (f.fix && f.match && field) {
+        if (!openSuggestions.some((g) => g.from === f.match)) ruleEdits.push({ n: i + 1, field, from: f.match, to: f.fix.replace, label: `${f.title}: ${f.fix.label}` });
+        return;
+      }
+      for (const lid of f.libraryIds ?? []) {
+        const item = library.find((l) => l.id === lid);
+        if (!item || seen.has(lid) || cur.disclosures.includes(item.text)) continue;
+        seen.add(lid);
+        ruleEdits.push({ n: i + 1, field: "disclosures", from: "", to: item.text, libraryId: lid, label: `Added “${item.label}”` });
+      }
+    });
+  }
+  const applyRule = (edits: CopyEdit[]) => {
+    store.applyEdits(s.id, edits.map(({ field, from, to, libraryId, label }) => ({ field, from, to, libraryId, label })));
+    setVn(null);
+    toast.success(`Applied as v${cur.n + 1}`, { description: "The new version was screened again." });
+  };
 
   /** Selecting text in the copy during a review opens a suggestion for that phrase. */
   function onSelectCopy() {
@@ -279,10 +304,31 @@ export default function Review() {
                   </div>
                 </form>
               )}
+              {ruleEdits.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <SectionLabel className="mb-0">Suggested by the rules</SectionLabel>
+                    {canApply && ruleEdits.length > 1 && <Button size="sm" variant="outline" onClick={() => applyRule(ruleEdits)}>Apply all {ruleEdits.length}</Button>}
+                  </div>
+                  {ruleEdits.map((e) => (
+                    <div key={e.libraryId ?? e.from} className="overflow-hidden rounded-xl border border-border">
+                      <div className="flex items-center gap-2 px-3 py-1.5 text-[13px] text-muted-foreground">
+                        <Sparkles className="size-3.5 shrink-0" />
+                        <span>Finding {e.n} · {e.from ? `change to the ${e.field}` : "add approved disclosure"}</span>
+                      </div>
+                      {e.from && <div className="bg-chip-red px-3 py-1 font-mono text-[13px] text-ink-red">- {e.from}</div>}
+                      <div className="bg-chip-green px-3 py-1 font-mono text-[13px] text-ink-green"><span className="line-clamp-3">+ {e.to || "(removed)"}</span></div>
+                      {canApply && (
+                        <div className="px-3 py-2"><Button size="sm" onClick={() => applyRule([e])}>Apply suggestion</Button></div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
               {suggestions.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <SectionLabel className="mb-0">Suggested changes</SectionLabel>
+                    <SectionLabel className="mb-0">Suggested by reviewers</SectionLabel>
                     {canApply && openSuggestions.length > 1 && (
                       <Button size="sm" variant="outline" onClick={() => { store.applySuggestions(s.id, openSuggestions.map((g) => g.id)); setVn(null); toast.success(`Applied ${openSuggestions.length} suggestions as v${cur.n + 1}`); }}>Apply all {openSuggestions.length}</Button>
                     )}
@@ -386,15 +432,7 @@ export default function Review() {
               {v.flags.map((f, i) => (
                 <div key={f.ruleId}>
                   {prevIds && !prevIds.has(f.ruleId) && <div className="mb-1 px-1 text-[11px] font-medium tracking-wide text-ink-red uppercase">New in this version</div>}
-                  <FlagCard
-                    flag={f}
-                    n={i + 1}
-                    actions={reviewing && v.n === cur.n && f.fix && f.match && fieldOf(f.match) && !openSuggestions.some((g) => g.from === f.match) ? (
-                      <Button size="sm" variant="outline" onClick={() => { store.suggest(s.id, { field: fieldOf(f.match!)!, from: f.match!, to: f.fix!.replace, ruleId: f.ruleId }); toast.success("Suggestion added"); }}>
-                        <PencilLine />Suggest: {f.fix.label}
-                      </Button>
-                    ) : undefined}
-                  />
+                  <FlagCard flag={f} n={i + 1} />
                 </div>
               ))}
               {!v.flags.length && <div className="flex items-center gap-2 rounded-2xl bg-chip-green p-3.5 text-sm font-medium text-ink-green"><CircleCheck className="size-5" />No rule-based issues found.</div>}

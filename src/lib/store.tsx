@@ -53,6 +53,8 @@ interface Store extends SeedData {
   /** Apply open suggestions as one new version, which is screened again. */
   applySuggestions: (id: string, suggestionIds: string[]) => void;
   dismissSuggestion: (id: string, suggestionId: string) => void;
+  /** Apply wording the rules proposed (a rewrite, or approved library text to add) as one new version. */
+  applyEdits: (id: string, edits: CopyEdit[]) => void;
   claim: (id: string, assigneeId?: string) => void;
   /** Add or remove a reviewer. The first reviewer is the primary owner; at least one always remains. */
   toggleReviewer: (id: string, userId: string) => void;
@@ -62,6 +64,16 @@ interface Store extends SeedData {
   addRule: (r: Pick<CustomRule, "title" | "severity" | "phrases" | "guidance" | "regulation">) => void;
   removeRule: (id: string) => void;
   reset: () => void;
+}
+
+/** One change to the copy. An empty `from` appends `to` to the field. */
+export interface CopyEdit {
+  field: "headline" | "body" | "disclosures";
+  from: string;
+  to: string;
+  /** Approved library entry being inserted, if any. */
+  libraryId?: string;
+  label: string;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -319,6 +331,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           s.versions.push({ n: s.versions.length + 1, ...next, submittedAt: at, flags });
           if (s.status === "changes_requested") s.status = s.assigneeId ? "in_review" : "submitted";
           log(user.id, id, `Applied ${done.length} suggestion${done.length > 1 ? "s" : ""} as v${s.versions.length}`, done.join("; "));
+          log("system", id, "Pre-screen", `${flags.length} flag(s) on v${s.versions.length}`);
+        }),
+      applyEdits: (id, edits) =>
+        mutate((d, log) => {
+          const s = d.submissions.find((x) => x.id === id);
+          if (!s) return;
+          const cur = latest(s);
+          const next = { headline: cur.headline, body: cur.body, disclosures: cur.disclosures, landingUrl: cur.landingUrl };
+          const done: string[] = [];
+          for (const e of edits) {
+            if (e.from) {
+              const at = next[e.field].indexOf(e.from);
+              if (at < 0) continue;
+              let end = at + e.from.length;
+              if (!e.to) while (end < next[e.field].length && /[!.,;:\s]/.test(next[e.field][end])) end++;
+              next[e.field] = (next[e.field].slice(0, at) + e.to + next[e.field].slice(end)).replace(/[ \t]{2,}/g, " ").trim();
+            } else if (!next[e.field].includes(e.to)) {
+              next[e.field] = `${next[e.field]} ${e.to}`.trim();
+            } else continue;
+            if (e.libraryId && !s.libraryIds.includes(e.libraryId)) s.libraryIds.push(e.libraryId);
+            done.push(e.label);
+          }
+          if (!done.length) return;
+          const at = new Date().toISOString();
+          const flags = screen({ ...next, product: s.product, channel: s.channel });
+          s.versions.push({ n: s.versions.length + 1, ...next, submittedAt: at, flags });
+          if (s.status === "changes_requested") s.status = s.assigneeId ? "in_review" : "submitted";
+          log(user.id, id, `Applied ${done.length} rule suggestion${done.length > 1 ? "s" : ""} as v${s.versions.length}`, done.join("; "));
           log("system", id, "Pre-screen", `${flags.length} flag(s) on v${s.versions.length}`);
         }),
       dismissSuggestion: (id, sid) =>
