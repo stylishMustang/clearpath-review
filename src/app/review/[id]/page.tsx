@@ -113,7 +113,7 @@ export default function Review() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <div className="eyebrow mb-2">{s.id} · {PRODUCT_LABEL[s.product]}</div>
-          <h1 className="text-[34px] leading-[1.1] font-medium">{s.title}</h1>
+          <h1 className="text-[28px] leading-tight font-medium">{s.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <StatusBadge status={s.status} />
             <TierBadge tier={tier} />

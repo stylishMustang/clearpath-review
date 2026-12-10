@@ -43,10 +43,10 @@ const NAV = [
 
 const ROLE_LABEL = { marketer: "Marketing", reviewer: "Compliance", lead: "Compliance lead" } as const;
 
-function Brand() {
+function Brand({ dark }: { dark?: boolean }) {
   return (
     <Link href="/" className="flex shrink-0 items-center gap-2">
-      <span className="flex size-8 items-center justify-center rounded-lg bg-plum text-bone">
+      <span className={cn("flex size-8 items-center justify-center rounded-lg", dark ? "bg-bone text-plum" : "bg-plum text-bone")}>
         <ShieldCheck className="size-[18px]" strokeWidth={2} />
       </span>
       <span className="text-[17px] font-semibold tracking-[0.04em] uppercase">ClearPath</span>
@@ -54,21 +54,31 @@ function Brand() {
   );
 }
 
-function UserMenu({ onReset }: { onReset: () => void }) {
+function UserMenu({ dark, onReset }: { dark?: boolean; onReset: () => void }) {
   const { user, setUser } = useStore();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button aria-label={`Viewing as ${user.name}. Switch user`} className="flex cursor-pointer items-center gap-2 rounded-lg p-1 text-left outline-none transition-colors hover:bg-fill-strong focus-visible:ring-2 focus-visible:ring-ring xl:pr-2">
+        <button
+          aria-label={`Viewing as ${user.name}. Switch user`}
+          className={cn(
+            "flex cursor-pointer items-center gap-2.5 rounded-lg text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+            dark ? "w-full border border-bone/20 p-2 hover:bg-bone/8" : "p-1 hover:bg-fill-strong",
+          )}
+        >
           <UserAvatar user={user} />
-          <span className="hidden min-w-0 xl:block">
-            <span className="block truncate text-sm leading-tight font-medium">{user.name}</span>
-            <span className="block truncate text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</span>
-          </span>
-          <ChevronsUpDown className="hidden size-4 text-muted-foreground xl:block" />
+          {dark && (
+            <>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm leading-tight font-medium">{user.name}</span>
+                <span className="block truncate text-xs text-bone/60">{ROLE_LABEL[user.role]}</span>
+              </span>
+              <ChevronsUpDown className="size-4 text-bone/60" />
+            </>
+          )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align={dark ? "start" : "end"} side={dark ? "top" : "bottom"} className="w-64">
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Viewing as</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={user.id} onValueChange={setUser}>
           {USERS.map((u) => (
@@ -104,41 +114,45 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <div className="bg-plum-deep px-4 py-2 text-center text-[13px] text-bone/85">
-        Demo for a fictional company. Data stays in this browser. Not legal advice.
-      </div>
+      {/* Sidebar (desktop) */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-plum-deep px-3 pt-5 pb-4 text-bone lg:flex">
+        <div className="px-2"><Brand dark /></div>
+        <Link href="/submit" className="mt-6 flex h-10 items-center justify-center gap-2 rounded-lg bg-bone text-[15px] font-medium text-plum transition-colors hover:bg-white">
+          <SquarePen className="size-4" />Submit for review
+        </Link>
+        <nav className="mt-5 flex-1 space-y-0.5" aria-label="Main">
+          {NAV.map((n) => {
+            const active = isActive(n.href);
+            return (
+              <Link
+                key={n.href}
+                href={n.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] transition-colors",
+                  active ? "bg-bone/14 font-medium text-bone" : "text-bone/70 hover:bg-bone/8 hover:text-bone",
+                )}
+              >
+                <n.icon className="size-[18px]" strokeWidth={1.75} />
+                <span className="flex-1">{n.label}</span>
+                {badge(n.href) > 0 && <span className="rounded-full bg-bone/15 px-1.5 text-xs leading-5 tabular-nums">{badge(n.href)}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+        <UserMenu dark onReset={() => setConfirmReset(true)} />
+        <p className="mt-3 px-2 text-[11px] leading-snug text-bone/55">Demo for a fictional company. Data stays in this browser. Not legal advice.</p>
+      </aside>
 
-      <header className="sticky top-0 z-30 border-b border-border bg-background">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center gap-6 px-4 sm:px-6 lg:px-8">
-          <Brand />
-          <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Main">
-            {NAV.map((n) => {
-              const active = isActive(n.href);
-              return (
-                <Link
-                  key={n.href}
-                  href={n.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "relative flex h-16 items-center gap-1.5 px-2.5 text-[15px] font-medium whitespace-nowrap transition-colors xl:px-3",
-                    active ? "text-plum after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-t-full after:bg-plum" : "text-muted-foreground hover:text-plum",
-                  )}
-                >
-                  {n.short === "About" ? "About" : n.label}
-                  {badge(n.href) > 0 && <span className="rounded-full bg-chip-gray px-1.5 text-xs leading-5 tabular-nums text-plum">{badge(n.href)}</span>}
-                </Link>
-              );
-            })}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <Link href="/submit" className="hidden h-10 items-center rounded-lg bg-plum px-4 text-[15px] font-medium whitespace-nowrap text-bone transition-colors hover:bg-plum-deep sm:inline-flex lg:hidden xl:inline-flex">Submit for review</Link>
-            <UserMenu onReset={() => setConfirmReset(true)} />
-          </div>
-        </div>
+      {/* Top bar (phone) */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background px-4 lg:hidden">
+        <Brand />
+        <UserMenu onReset={() => setConfirmReset(true)} />
       </header>
 
-      <main className="px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">
-        <div className="mx-auto max-w-[1280px]">{children}</div>
+      <main className="px-4 pt-5 pb-28 sm:px-6 lg:pt-8 lg:pb-12 lg:pl-60">
+        <div className="mx-auto max-w-[1240px] lg:px-8">{children}</div>
+        <p className="mt-10 text-center text-xs text-muted-foreground lg:hidden">Demo for a fictional company. Data stays in this browser. Not legal advice.</p>
       </main>
 
       {/* Tab bar (phone) */}

@@ -129,14 +129,14 @@ export function fmtDate(iso: string): string {
   return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** Dark page header: eyebrow, title, one line of context, and the page's actions. */
+/** Compact tool header: eyebrow, title, one line of context, and the page's actions. */
 export function PageHeader({ eyebrow, title, sub, children }: { eyebrow?: string; title: string; sub?: string; children?: React.ReactNode }) {
   return (
-    <div className="on-dark mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 rounded-3xl px-6 py-8 sm:px-10 sm:py-10">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-3 border-b border-border pb-5">
       <div className="min-w-0">
-        {eyebrow && <div className="eyebrow mb-3">{eyebrow}</div>}
-        <h1 className="text-[34px] leading-[1.1] font-medium sm:text-[42px]">{title}</h1>
-        {sub && <p className="mt-3 max-w-2xl text-base leading-relaxed text-bone/75 sm:text-[17px]">{sub}</p>}
+        {eyebrow && <div className="eyebrow mb-1 text-xs!">{eyebrow}</div>}
+        <h1 className="text-[28px] leading-tight font-medium">{title}</h1>
+        {sub && <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">{sub}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
