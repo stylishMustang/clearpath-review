@@ -36,7 +36,7 @@ The sample mailbox is ingested when the demo data is first created (`seedWithEma
 
 ## 4. Review
 
-On the review page (`src/app/review/[id]/page.tsx`):
+The review page (`src/app/review/[id]/page.tsx`) has a header with the Review button, three tabs (Review, Discussion, History) and a details sidebar.
 
 - **Findings** are drawn on the copy by `Marked` (`src/components/bits.tsx`), which finds each flag's `match` text and wraps it with a numbered highlight.
 - **Comments** go through `comment()`. Names written as `@Full Name` are recognised as mentions.

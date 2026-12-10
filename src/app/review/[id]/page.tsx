@@ -1,10 +1,13 @@
 "use client";
 
 /**
- * Review page for one item, laid out like a pull request: the copy with
- * findings pinned to it, the discussion, the reviewers, and one Review button
- * for the decision. Marketers see the same page with an edit-and-resubmit
- * option when changes were requested.
+ * Review page for one item, laid out like a pull request. A short header
+ * carries the title, status and the Review button. Three tabs follow: Review
+ * (the copy with its findings beside it), Discussion (comments and the reply
+ * to the sender) and History (original email and audit trail). A sidebar
+ * keeps the facts in view: reviewers, SLA, launch, product, sender, precedent.
+ * Marketers see the same page with an edit-and-resubmit option when changes
+ * were requested.
  */
 
 import Link from "next/link";
@@ -24,7 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { wordDiff } from "@/lib/rules";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { USERS, userById } from "@/lib/seed";
-import { dueAt, isOpen, latest, precedent, reviewersOf, tierOf, useStore } from "@/lib/store";
+import { dueAt, isOpen, latest, precedent, reviewersOf, tierOf, urgency, useStore } from "@/lib/store";
 import { CHANNEL_LABEL, PRODUCT_LABEL, type AIResult } from "@/lib/types";
 
 function Diff({ a, b }: { a: string; b: string }) {
@@ -64,6 +67,7 @@ export default function Review() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiErr, setAiErr] = useState("");
   const [edit, setEdit] = useState<CopyValue | null>(null);
+  const [tab, setTab] = useState<"review" | "discussion" | "history">("review");
 
   useEffect(() => {
     fetch("/api/ai-review").then((r) => r.json()).then((d) => setAiEnabled(Boolean(d.enabled))).catch(() => setAiEnabled(false));
@@ -115,60 +119,315 @@ export default function Review() {
   const reviewers = reviewersOf(s);
   const canDecide = canReview && (isOpen(s) || s.status === "changes_requested");
 
+  const submittedBy = s.source && s.submitterId === "system" ? s.source.fromName : userById(s.submitterId)?.name;
+  const urg = urgency(s, now);
+  const tabs = [
+    { id: "review", label: "Review", count: v.flags.length },
+    { id: "discussion", label: "Discussion", count: s.comments.length },
+    { id: "history", label: "History", count: history.length },
+  ] as const;
+
+  /** Jump from a finding to the phrase it is pinned to. */
+  function showPin(n: number) {
+    setShowDiff(false);
+    setTimeout(() => {
+      const el = document.querySelector<HTMLElement>(`[data-pin="${n}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("ring-2", "ring-tone-blue");
+      setTimeout(() => el.classList.remove("ring-2", "ring-tone-blue"), 1600);
+    }, 50);
+  }
+
   return (
     <div>
-      <div className="mb-4">
+      <div className="mb-3">
         <Link href="/queue" className="-ml-1.5 inline-flex items-center text-[15px] font-medium text-plum hover:opacity-70"><ChevronLeft className="size-5" />Review queue</Link>
       </div>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+
+      {/* Header: what it is, where it stands, and the one action */}
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <div className="eyebrow mb-2">{s.id} · {PRODUCT_LABEL[s.product]}</div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h1 className="text-[28px] leading-tight font-medium">{s.title}</h1>
-            {canDecide && (
-              <ReviewButton
-                version={cur.n}
-                highFlags={cur.flags.filter((f) => f.severity === "high").length}
-                onSubmit={(decision, note) => {
-                  store.decide([s.id], decision, note || undefined);
-                  const sent = s.source ? `Reply sent to ${s.source.fromName}.` : undefined;
-                  if (decision === "approved") toast.success(`Approved ${s.id} v${cur.n}`, { description: sent });
-                  else if (decision === "rejected") toast.error(`Rejected ${s.id}`, { description: sent });
-                  else toast("Changes requested", { description: sent ?? "Sent back to marketing with your note." });
-                }}
-              />
-            )}
-          </div>
+          <div className="eyebrow mb-1.5">{s.id} · {PRODUCT_LABEL[s.product]} · {CHANNEL_LABEL[s.channel]}</div>
+          <h1 className="text-[26px] leading-tight font-medium">{s.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <StatusBadge status={s.status} />
             <TierBadge tier={tier} />
+            <span className="ml-1 text-[13px] text-muted-foreground">from {submittedBy}</span>
           </div>
-          <div className="mt-2 text-sm text-muted-foreground">
-            <span className="font-mono">{s.id}</span> · {PRODUCT_LABEL[s.product]} · {CHANNEL_LABEL[s.channel]}
-            {s.affiliate && <> · partner: {s.affiliate}</>} · submitted by {s.source && s.submitterId === "system" ? s.source.fromName : userById(s.submitterId)?.name} · launch {s.launchDate || "not stated"}
+        </div>
+        {canDecide && (
+          <ReviewButton
+            version={cur.n}
+            highFlags={cur.flags.filter((f) => f.severity === "high").length}
+            onSubmit={(decision, note) => {
+              store.decide([s.id], decision, note || undefined);
+              const sent = s.source ? `Reply sent to ${s.source.fromName}.` : undefined;
+              if (decision === "approved") toast.success(`Approved ${s.id} v${cur.n}`, { description: sent });
+              else if (decision === "rejected") toast.error(`Rejected ${s.id}`, { description: sent });
+              else toast("Changes requested", { description: sent ?? "Sent back to marketing with your note." });
+            }}
+          />
+        )}
+      </div>
+
+      {s.status === "approved" && s.decidedAt && (
+        <details className="group mb-5 rounded-xl border border-ink-green/40 bg-chip-green/40 px-4 py-3">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="flex items-center gap-1.5 font-medium text-ink-green"><BadgeCheck className="size-5" />Approved for use</span>
+            <span>Code <span className="font-mono font-medium">{s.id}-V{cur.n}</span></span>
+            <span>by <span className="font-medium">{approver?.name ?? "Unknown"}</span> on {fmtDate(s.decidedAt)}</span>
+            <span>Re-review due <span className="font-medium">{validUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span></span>
+            <span className="ml-auto flex items-center gap-1 text-[13px] text-muted-foreground">Disclosure wording<ChevronDown className="size-4 transition-transform group-open:rotate-180" /></span>
+          </summary>
+          <div className="mt-3">
+            <SectionLabel>Disclosure wording in force at approval</SectionLabel>
+            <div className="rounded-xl bg-card p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
           </div>
-          {s.source && (
-            <div className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-              <Mail className="size-3.5 shrink-0" />
-              <span>Loaded automatically from email: {s.source.fromName} ({s.source.from}), “{s.source.subject}”.</span>
+        </details>
+      )}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_250px]">
+        <div className="min-w-0">
+          <div role="tablist" aria-label="Sections" className="mb-4 flex gap-1 border-b border-border">
+            {tabs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={`-mb-px flex cursor-pointer items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors ${tab === t.id ? "border-plum text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+              >
+                {t.label}
+                <span className="rounded-full bg-fill-strong px-1.5 text-xs tabular-nums text-muted-foreground">{t.count}</span>
+              </button>
+            ))}
+          </div>
+
+          {tab === "review" && (
+            <div className="grid items-start gap-4 xl:grid-cols-5">
+              <div className="space-y-4 xl:col-span-3">
+                <Card>
+                  <CardContent>
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <Tabs value={String(v.n)} onValueChange={(n) => setVn(Number(n))}>
+                          <TabsList aria-label="Version">
+                            {s.versions.map((x) => <TabsTrigger key={x.n} value={String(x.n)}>v{x.n}</TabsTrigger>)}
+                          </TabsList>
+                        </Tabs>
+                        <span className="text-[13px] text-muted-foreground">Submitted {fmtDate(v.submittedAt)}</span>
+                      </div>
+                      {prev && (
+                        <div className="flex items-center gap-2">
+                          <Label htmlFor="diff">Show changes since v{prev.n}</Label>
+                          <Switch id="diff" checked={showDiff} onCheckedChange={setShowDiff} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-4">
+                      {(v.headline || prev?.headline) && <Field label="Headline / subject">{diffOn ? <Diff a={prev!.headline} b={v.headline} /> : <Marked text={v.headline} flags={v.flags} />}</Field>}
+                      <Field label="Body copy">{diffOn ? <Diff a={prev!.body} b={v.body} /> : <Marked text={v.body} flags={v.flags} />}</Field>
+                      <Field label="Disclosures">{diffOn ? <Diff a={prev!.disclosures} b={v.disclosures} /> : v.disclosures ? <Marked text={v.disclosures} flags={v.flags} /> : <span className="text-muted-foreground">None provided</span>}</Field>
+                      {checklist.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[13px] text-muted-foreground">Disclosure check:</span>
+                          {checklist.map(({ item, state }) => (
+                            <Pill key={item.id} className="h-auto shrink text-left whitespace-normal" tone={state === "present" ? "green" : "red"}>{state === "present" ? "Present" : "Missing"} · {item.label}</Pill>
+                          ))}
+                        </div>
+                      )}
+                      {s.libraryIds.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
+                          Uses pre-approved library text: {s.libraryIds.map((l) => <span key={l} className="rounded-full bg-sand px-2 py-0.5 font-mono text-xs text-plum">{l}</span>)}
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Marketer: revise & resubmit */}
+                {s.status === "changes_requested" && isOwner && (
+                  <Card className="border-tone-orange">
+                    <CardHeader>
+                      <CardTitle>Revise and resubmit</CardTitle>
+                      <CardDescription>The reviewer will see only what changed, so re-review is fast.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      {edit ? (
+                        <>
+                          <CopyEditor value={edit} onChange={setEdit} product={s.product} channel={s.channel} />
+                          <div className="mt-4 flex justify-end gap-2">
+                            <Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button>
+                            <Button onClick={() => { store.resubmit(s.id, edit); setEdit(null); setVn(null); toast.success(`Resubmitted as v${cur.n + 1}`); }}>Resubmit v{cur.n + 1}</Button>
+                          </div>
+                        </>
+                      ) : (
+                        <Button onClick={() => setEdit({ headline: cur.headline, body: cur.body, disclosures: cur.disclosures, landingUrl: cur.landingUrl, libraryIds: s.libraryIds })}>
+                          Edit copy
+                        </Button>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+
+              {/* Findings sit beside the copy they refer to */}
+              <div className="space-y-4 xl:col-span-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Findings · v{v.n}</CardTitle>
+                    <CardAction className="text-[13px] text-muted-foreground">{v.flags.length} from rules</CardAction>
+                    {resolved.length > 0 && (
+                      <CardDescription className="text-ink-green">{resolved.length} issue{resolved.length > 1 ? "s" : ""} from v{prev!.n} resolved: {resolved.map((f) => f.title).join("; ")}</CardDescription>
+                    )}
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {v.flags.map((f, i) => (
+                      <div key={f.ruleId}>
+                        {prevIds && !prevIds.has(f.ruleId) && <div className="mb-1 px-1 text-[11px] font-medium tracking-wide text-ink-red uppercase">New in this version</div>}
+                        {f.match ? (
+                          <button type="button" className="block w-full cursor-pointer rounded-2xl text-left transition-shadow hover:shadow-[0_0_0_2px_var(--color-fill-strong)]" title="Show in the copy" onClick={() => showPin(i + 1)}>
+                            <FlagCard flag={f} n={i + 1} />
+                          </button>
+                        ) : (
+                          <FlagCard flag={f} n={i + 1} />
+                        )}
+                      </div>
+                    ))}
+                    {!v.flags.length && <div className="flex items-center gap-2 rounded-2xl bg-chip-green p-3.5 text-sm font-medium text-ink-green"><CircleCheck className="size-5" />No rule-based issues found.</div>}
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-1.5"><Sparkles className="size-4 text-tone-wine" />AI second review</CardTitle>
+                    <CardAction><Button variant="secondary" size="sm" disabled={!aiEnabled || aiBusy} onClick={runAI}>{aiBusy ? "Reviewing…" : cur.ai ? "Re-run" : "Run"}</Button></CardAction>
+                    {aiEnabled === false && <CardDescription>Off on this deployment. Set <code className="font-mono text-xs">ANTHROPIC_API_KEY</code> to let Claude read for net impression and implied claims the rules can’t pattern-match. The rules pre-screen works without it.</CardDescription>}
+                  </CardHeader>
+                  {(aiErr || cur.ai) && (
+                    <CardContent>
+                      {aiErr && <p className="text-[13px] text-ink-red">{aiErr}</p>}
+                      {cur.ai && (
+                        <div className="space-y-2">
+                          <p className="text-sm leading-relaxed">{cur.ai.summary}</p>
+                          {cur.ai.issues.map((i, k) => (
+                            <FlagCard key={k} flag={{ severity: i.severity, title: i.issue, regulation: i.regulation, guidance: i.suggestion }} />
+                          ))}
+                          {cur.ai.suggestedRewrite && (
+                            <div>
+                              <SectionLabel className="mt-3">Suggested compliant rewrite</SectionLabel>
+                              <div className="rounded-2xl bg-fill p-3.5 text-sm leading-relaxed whitespace-pre-wrap">{cur.ai.suggestedRewrite}</div>
+                            </div>
+                          )}
+                          <p className="text-[11px] text-muted-foreground">Advisory only. Generated by {cur.ai.model} on {fmtDate(cur.ai.at)}; the reviewer decides.</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  )}
+                </Card>
+              </div>
+            </div>
+          )}
+
+          {tab === "discussion" && (
+            <div className="space-y-4">
+              <Card>
+                <CardContent>
+                  <div className="space-y-3">
+                    {s.comments.map((c) => {
+                      const mine = c.authorId === user.id;
+                      return (
+                        <div key={c.id} className={mine ? "flex flex-row-reverse gap-2" : "flex gap-2"}>
+                          <UserAvatar user={userById(c.authorId)} size="sm" className="mt-5" />
+                          <div className={mine ? "flex max-w-[85%] flex-col items-end" : "flex max-w-[85%] flex-col items-start"}>
+                            <div className="mb-1 px-1 text-[11px] text-muted-foreground">{userById(c.authorId)?.name} · {fmtDate(c.at)} · v{c.version}</div>
+                            <div className={mine ? "rounded-2xl bg-plum px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-bone" : "rounded-2xl bg-fill-strong px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap"}><Mentions text={c.text} /></div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {!s.comments.length && <div className="text-sm text-muted-foreground">No comments yet.</div>}
+                  </div>
+                  {!!s.notices?.length && (
+                    <ul className="mt-4 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+                      {s.notices.map((n) => (
+                        <li key={n.at + n.toId + n.kind} className="flex items-center gap-1.5">
+                          <Bell className="size-3 shrink-0" />
+                          <span>{userById(n.toId)?.name} was emailed ({n.kind === "mention" ? "tagged in a comment" : n.kind === "comment" ? "new comment" : n.kind === "removed" ? "removed as reviewer" : "added as reviewer"}) · {fmtDate(n.at)} · simulated</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <CommentBox onSend={(t) => store.comment(s.id, t)} flagText={canReview && cur.flags.length ? flagText : ""} flagCount={cur.flags.length} />
+                </CardContent>
+              </Card>
+
+              {!!s.replies?.length && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-1.5"><Send className="size-4" />Reply to sender</CardTitle>
+                    <CardDescription>Sent automatically with each decision. Sending is simulated in this demo.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {[...s.replies].reverse().map((r) => (
+                      <div key={r.at + r.decision} className="rounded-2xl border border-border p-3">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+                          <Pill tone={r.decision === "approved" ? "green" : r.decision === "rejected" ? "red" : "orange"}>{r.decision === "approved" ? "Approved" : r.decision === "rejected" ? "Rejected" : "Changes requested"}</Pill>
+                          <span>To {r.toName} ({r.to}) · {fmtDate(r.at)}</span>
+                        </div>
+                        <div className="mt-2 text-sm font-medium">{r.subject}</div>
+                        <div className="mt-1.5 max-h-72 overflow-y-auto rounded-xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{r.body}</div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          )}
+
+          {tab === "history" && (
+            <div className="space-y-4">
+              {s.source?.body && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-1.5"><Mail className="size-4" />Original email</CardTitle>
+                    <CardDescription>{s.source.fromName} · {s.source.from}{s.source.receivedAt && <> · {fmtDate(s.source.receivedAt)}</>}</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="text-sm font-medium">{s.source.subject}</div>
+                    <div className="max-h-72 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{s.source.body}</div>
+                    {!!s.source.notes?.length && (
+                      <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-orange">{s.source.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+                    )}
+                  </CardContent>
+                </Card>
+              )}
+              <Card>
+                <CardHeader><CardTitle>Audit trail</CardTitle></CardHeader>
+                <CardContent>
+                  <ol className="relative space-y-3.5 text-sm before:absolute before:top-2 before:bottom-2 before:left-[4.5px] before:w-px before:bg-border">
+                    {history.map((e) => (
+                      <li key={e.id} className="relative pl-6">
+                        <span className="absolute top-[7px] left-0 size-2.5 rounded-full bg-plum ring-4 ring-card" />
+                        <div><span className="font-medium">{e.action}</span> <span className="text-muted-foreground">· {userById(e.actorId)?.name} · {fmtDate(e.at)}</span></div>
+                        <div className="text-[13px] text-foreground/75">{e.detail}</div>
+                      </li>
+                    ))}
+                  </ol>
+                </CardContent>
+              </Card>
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-2.5">
-          <div className="flex -space-x-2">
-            {reviewers.map((rid) => <UserAvatar key={rid} user={userById(rid)} className="ring-2 ring-card" />)}
-            {!reviewers.length && <UserAvatar user={undefined} />}
-          </div>
-          <div className="text-sm leading-tight">
-            <div className="text-xs text-muted-foreground">{reviewers.length > 1 ? `${reviewers.length} reviewers` : "Reviewer"}</div>
-            <div className="font-medium">{reviewers.map((rid) => userById(rid)?.name).join(", ") || "Unassigned"}</div>
-            {isOpen(s) && <SlaChip due={dueAt(s)} now={now} />}
-          </div>
-          {canReview && isOpen(s) && (
+
+        {/* Facts about the item, always visible */}
+        <aside aria-label="Item details" className="divide-y divide-border rounded-xl border border-border bg-card text-sm">
+          <Fact label={reviewers.length > 1 ? `Reviewers (${reviewers.length})` : "Reviewer"} action={canReview && isOpen(s) && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" aria-label="Edit reviewers"><UserRoundPen />Reviewers</Button>
+                <Button variant="ghost" size="icon" className="size-7" aria-label="Edit reviewers"><UserRoundPen /></Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-72">
                 <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Reviewers on this item</DropdownMenuLabel>
@@ -192,248 +451,48 @@ export default function Review() {
                 })}
               </DropdownMenuContent>
             </DropdownMenu>
-          )}
-        </div>
-        </div>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-5">
-        {/* Asset */}
-        <div className="space-y-4 lg:col-span-3">
-          <Card>
-            <CardContent>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <Tabs value={String(v.n)} onValueChange={(n) => setVn(Number(n))}>
-                  <TabsList aria-label="Version">
-                    {s.versions.map((x) => <TabsTrigger key={x.n} value={String(x.n)}>v{x.n}</TabsTrigger>)}
-                  </TabsList>
-                </Tabs>
-                <span className="text-[13px] text-muted-foreground">Submitted {fmtDate(v.submittedAt)}</span>
-              </div>
-              {prev && (
-                <div className="flex items-center gap-2">
-                  <Label htmlFor="diff">Show changes since v{prev.n}</Label>
-                  <Switch id="diff" checked={showDiff} onCheckedChange={setShowDiff} />
-                </div>
-              )}
-            </div>
-            <div className="space-y-4">
-              {(v.headline || prev?.headline) && <Field label="Headline / subject">{diffOn ? <Diff a={prev!.headline} b={v.headline} /> : <Marked text={v.headline} flags={v.flags} />}</Field>}
-              <Field label="Body copy">{diffOn ? <Diff a={prev!.body} b={v.body} /> : <Marked text={v.body} flags={v.flags} />}</Field>
-              <Field label="Disclosures">{diffOn ? <Diff a={prev!.disclosures} b={v.disclosures} /> : v.disclosures ? <Marked text={v.disclosures} flags={v.flags} /> : <span className="text-muted-foreground">None provided</span>}</Field>
-              {checklist.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[13px] text-muted-foreground">Disclosure check:</span>
-                  {checklist.map(({ item, state }) => (
-                    <Pill key={item.id} className="h-auto shrink text-left whitespace-normal" tone={state === "present" ? "green" : "red"}>{state === "present" ? "Present" : "Missing"} · {item.label}</Pill>
-                  ))}
-                </div>
-              )}
-              {s.libraryIds.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
-                  Uses pre-approved library text: {s.libraryIds.map((l) => <span key={l} className="rounded-full bg-sand px-2 py-0.5 font-mono text-xs text-plum">{l}</span>)}
-                </div>
-              )}
-            </div>
-            </CardContent>
-          </Card>
-
-          {/* Marketer: revise & resubmit */}
-          {s.status === "changes_requested" && isOwner && (
-            <Card className="border-tone-orange">
-              <CardHeader>
-                <CardTitle>Revise and resubmit</CardTitle>
-                <CardDescription>The reviewer will see only what changed, so re-review is fast.</CardDescription>
-              </CardHeader>
-              <CardContent>
-              {edit ? (
-                <>
-                  <CopyEditor value={edit} onChange={setEdit} product={s.product} channel={s.channel} />
-                  <div className="mt-4 flex justify-end gap-2">
-                    <Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button>
-                    <Button onClick={() => { store.resubmit(s.id, edit); setEdit(null); setVn(null); toast.success(`Resubmitted as v${cur.n + 1}`); }}>Resubmit v{cur.n + 1}</Button>
-                  </div>
-                </>
-              ) : (
-                <Button onClick={() => setEdit({ headline: cur.headline, body: cur.body, disclosures: cur.disclosures, landingUrl: cur.landingUrl, libraryIds: s.libraryIds })}>
-                  Edit copy
-                </Button>
-              )}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Discussion */}
-          <Card>
-            <CardHeader><CardTitle>Discussion</CardTitle></CardHeader>
-            <CardContent>
-            <div className="space-y-3">
-              {s.comments.map((c) => {
-                const mine = c.authorId === user.id;
-                return (
-                  <div key={c.id} className={mine ? "flex flex-row-reverse gap-2" : "flex gap-2"}>
-                    <UserAvatar user={userById(c.authorId)} size="sm" className="mt-5" />
-                    <div className={mine ? "flex max-w-[85%] flex-col items-end" : "flex max-w-[85%] flex-col items-start"}>
-                      <div className="mb-1 px-1 text-[11px] text-muted-foreground">{userById(c.authorId)?.name} · {fmtDate(c.at)} · v{c.version}</div>
-                      <div className={mine ? "rounded-2xl bg-plum px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-bone" : "rounded-2xl bg-fill-strong px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap"}><Mentions text={c.text} /></div>
-                    </div>
-                  </div>
-                );
-              })}
-              {!s.comments.length && <div className="text-sm text-muted-foreground">No comments yet.</div>}
-            </div>
-            {!!s.notices?.length && (
-              <ul className="mt-4 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
-                {s.notices.map((n) => (
-                  <li key={n.at + n.toId + n.kind} className="flex items-center gap-1.5">
-                    <Bell className="size-3 shrink-0" />
-                    <span>{userById(n.toId)?.name} was emailed ({n.kind === "mention" ? "tagged in a comment" : n.kind === "comment" ? "new comment" : n.kind === "removed" ? "removed as reviewer" : "added as reviewer"}) · {fmtDate(n.at)} · simulated</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <CommentBox onSend={(t) => store.comment(s.id, t)} flagText={canReview && cur.flags.length ? flagText : ""} flagCount={cur.flags.length} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader><CardTitle>Audit trail</CardTitle></CardHeader>
-            <CardContent>
-            <ol className="relative space-y-3.5 text-sm before:absolute before:top-2 before:bottom-2 before:left-[4.5px] before:w-px before:bg-border">
-              {history.map((e) => (
-                <li key={e.id} className="relative pl-6">
-                  <span className="absolute top-[7px] left-0 size-2.5 rounded-full bg-plum ring-4 ring-card" />
-                  <div><span className="font-medium">{e.action}</span> <span className="text-muted-foreground">· {userById(e.actorId)?.name} · {fmtDate(e.at)}</span></div>
-                  <div className="text-[13px] text-foreground/75">{e.detail}</div>
-                </li>
+          )}>
+            <ul className="space-y-1.5">
+              {reviewers.map((rid) => (
+                <li key={rid} className="flex items-center gap-2"><UserAvatar user={userById(rid)} size="sm" /><span className="font-medium">{userById(rid)?.name}</span></li>
               ))}
-            </ol>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Review side */}
-        <div className="space-y-4 lg:col-span-2">
-          {s.status === "approved" && s.decidedAt && (
-            <Card className="border-ink-green/40">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-1.5 text-ink-green"><BadgeCheck className="size-5" />Approved for use</CardTitle>
-                <CardAction><span className="rounded-lg border-2 border-ink-green px-2.5 py-0.5 text-[13px] font-semibold tracking-wide text-ink-green uppercase">Approved</span></CardAction>
-                <CardDescription>The record an examiner would ask for, kept with the asset.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                  <div><dt className="text-xs text-muted-foreground">Approval code</dt><dd className="font-mono font-medium">{s.id}-V{cur.n}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Version</dt><dd className="font-medium">v{cur.n} of {s.versions.length}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Approved by</dt><dd className="font-medium">{approver?.name ?? "Unknown"}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Date</dt><dd className="font-medium">{fmtDate(s.decidedAt)}</dd></div>
-                  <div className="col-span-2"><dt className="text-xs text-muted-foreground">Re-review due</dt><dd className="font-medium">{validUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd></div>
-                </dl>
-                <div>
-                  <SectionLabel>Disclosure wording in force at approval</SectionLabel>
-                  <div className="max-h-32 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {!!s.replies?.length && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-1.5"><Send className="size-4" />Reply to sender</CardTitle>
-                <CardDescription>Sent automatically with each decision. Sending is simulated in this demo.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {[...s.replies].reverse().map((r) => (
-                  <div key={r.at + r.decision} className="rounded-2xl border border-border p-3">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
-                      <Pill tone={r.decision === "approved" ? "green" : r.decision === "rejected" ? "red" : "orange"}>{r.decision === "approved" ? "Approved" : r.decision === "rejected" ? "Rejected" : "Changes requested"}</Pill>
-                      <span>To {r.toName} ({r.to}) · {fmtDate(r.at)}</span>
-                    </div>
-                    <div className="mt-2 text-sm font-medium">{r.subject}</div>
-                    <div className="mt-1.5 max-h-56 overflow-y-auto rounded-xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{r.body}</div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
-          {s.source?.body && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-1.5"><Mail className="size-4" />Original email</CardTitle>
-                <CardDescription>{s.source.fromName} · {s.source.from}{s.source.receivedAt && <> · {fmtDate(s.source.receivedAt)}</>}</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <div className="text-sm font-medium">{s.source.subject}</div>
-                <div className="max-h-56 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed whitespace-pre-wrap">{s.source.body}</div>
-                {!!s.source.notes?.length && (
-                  <ul className="list-disc space-y-1 pl-5 text-[13px] text-ink-orange">{s.source.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
+              {!reviewers.length && <li className="text-muted-foreground">Unassigned</li>}
+            </ul>
+          </Fact>
+          {isOpen(s) && <Fact label="Review SLA"><SlaChip due={dueAt(s)} now={now} /></Fact>}
+          <Fact label="Launch">
+            <div className="font-medium">{s.launchDate || "Not stated"}</div>
+            {urg.label !== "No date" && !s.decidedAt && <div className="text-[13px] text-muted-foreground">{urg.label}{urg.days !== null && urg.days >= 0 ? ` · in ${urg.days} day${urg.days === 1 ? "" : "s"}` : ""}</div>}
+          </Fact>
+          <Fact label="Product and channel">
+            <div className="font-medium">{PRODUCT_LABEL[s.product]}</div>
+            <div className="text-[13px] text-muted-foreground">{CHANNEL_LABEL[s.channel]}{s.affiliate && <> · {s.affiliate}</>}</div>
+          </Fact>
+          <Fact label="Submitted by">
+            <div className="font-medium">{submittedBy}</div>
+            {s.source && <div className="text-[13px] break-words text-muted-foreground">By email: {s.source.from}</div>}
+            {s.source?.body && <button type="button" className="mt-1 cursor-pointer text-[13px] font-medium text-ink-blue hover:underline" onClick={() => setTab("history")}>View original email</button>}
+          </Fact>
           {match && (
-            <div className="rounded-3xl border border-border bg-sand p-6 text-sm">
-              <div className="eyebrow mb-1 text-xs!">Precedent</div>
-              <div className="text-base font-medium text-plum">Similar to an approved asset</div>
-              <p className="mt-1 leading-relaxed text-foreground/85">
-                {Math.round(match.score * 100)}% copy overlap with{" "}
-                <Link href={`/review/${match.id}`} className="font-mono font-medium text-plum underline">{match.id}</Link>, approved earlier for the same product. Check the differences instead of reviewing from scratch.
-              </p>
-            </div>
+            <Fact label="Precedent">
+              <div>{Math.round(match.score * 100)}% overlap with <Link href={`/review/${match.id}`} className="font-mono font-medium text-ink-blue underline">{match.id}</Link>, approved earlier.</div>
+            </Fact>
           )}
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Pre-screen · v{v.n}</CardTitle>
-              <CardAction className="text-[13px] text-muted-foreground">{v.flags.length} flag{v.flags.length === 1 ? "" : "s"}</CardAction>
-              {resolved.length > 0 && (
-                <CardDescription className="text-ink-green">{resolved.length} issue{resolved.length > 1 ? "s" : ""} from v{prev!.n} resolved: {resolved.map((f) => f.title).join("; ")}</CardDescription>
-              )}
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {v.flags.map((f, i) => (
-                <div key={f.ruleId}>
-                  {prevIds && !prevIds.has(f.ruleId) && <div className="mb-1 px-1 text-[11px] font-medium tracking-wide text-ink-red uppercase">New in this version</div>}
-                  <FlagCard flag={f} n={i + 1} />
-                </div>
-              ))}
-              {!v.flags.length && <div className="flex items-center gap-2 rounded-2xl bg-chip-green p-3.5 text-sm font-medium text-ink-green"><CircleCheck className="size-5" />No rule-based issues found.</div>}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-1.5"><Sparkles className="size-4 text-tone-wine" />AI second review</CardTitle>
-              <CardAction><Button variant="secondary" size="sm" disabled={!aiEnabled || aiBusy} onClick={runAI}>{aiBusy ? "Reviewing…" : cur.ai ? "Re-run" : "Run"}</Button></CardAction>
-              {aiEnabled === false && <CardDescription>Off on this deployment. Set <code className="font-mono text-xs">ANTHROPIC_API_KEY</code> to let Claude read for net impression and implied claims the rules can’t pattern-match. The rules pre-screen works without it.</CardDescription>}
-            </CardHeader>
-            {(aiErr || cur.ai) && (
-            <CardContent>
-            {aiErr && <p className="text-[13px] text-ink-red">{aiErr}</p>}
-            {cur.ai && (
-              <div className="space-y-2">
-                <p className="text-sm leading-relaxed">{cur.ai.summary}</p>
-                {cur.ai.issues.map((i, k) => (
-                  <FlagCard key={k} flag={{ severity: i.severity, title: i.issue, regulation: i.regulation, guidance: i.suggestion }} />
-                ))}
-                {cur.ai.suggestedRewrite && (
-                  <div>
-                    <SectionLabel className="mt-3">Suggested compliant rewrite</SectionLabel>
-                    <div className="rounded-2xl bg-fill p-3.5 text-sm leading-relaxed whitespace-pre-wrap">{cur.ai.suggestedRewrite}</div>
-                  </div>
-                )}
-                <p className="text-[11px] text-muted-foreground">Advisory only. Generated by {cur.ai.model} on {fmtDate(cur.ai.at)}; the reviewer decides.</p>
-              </div>
-            )}
-            </CardContent>
-            )}
-          </Card>
-        </div>
+        </aside>
       </div>
+    </div>
+  );
+}
+
+/** One labelled row in the details sidebar. */
+function Fact({ label, action, children }: { label: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="px-4 py-3">
+      <div className="mb-1.5 flex h-5 items-center justify-between">
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+        {action}
+      </div>
+      {children}
     </div>
   );
 }
