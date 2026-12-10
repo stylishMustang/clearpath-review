@@ -1,5 +1,5 @@
 import { screen } from "./rules";
-import type { AuditEvent, CustomRule, Channel, LibraryItem, Product, Status, Submission, User, Version } from "./types";
+import type { AuditEvent, CustomRule, EmailSource, Channel, LibraryItem, Product, Status, Submission, User, Version } from "./types";
 
 export const USERS: User[] = [
   { id: "u-priya", name: "Priya Shah", title: "Growth Marketing Manager", role: "marketer" },
@@ -502,6 +502,34 @@ const DRAFTS: Draft[] = [
   },
 ];
 
+/** The email each seeded request arrived in, so every queue item can show its original message. */
+function originalEmail(d: Draft, launch: string, receivedAt: string): EmailSource {
+  const u = userById(d.submitter);
+  const first = u?.name.split(" ")[0] ?? "Marketing";
+  const v = d.versions[0];
+  const body = [
+    "Hi compliance team,",
+    "",
+    `Please review the copy below for ${d.title}${d.affiliate ? `, which will run with our partner ${d.affiliate}` : ""}. We plan to launch on ${launch}.`,
+    "",
+    `Headline: ${v.headline}`,
+    `Body: ${v.body}`,
+    `Disclosures: ${v.disclosures || "None yet"}`,
+    "",
+    "Thanks,",
+    first,
+  ].join("\n");
+  return {
+    emailId: `seed-${d.id}`,
+    fromName: u?.name ?? "Marketing",
+    from: `${(u?.name ?? "marketing").toLowerCase().replace(/\s+/g, ".")}@clearpath.example`,
+    subject: `For review: ${d.title}`,
+    extractedBy: "rules",
+    body,
+    receivedAt,
+  };
+}
+
 export interface SeedData {
   /** Rules added in the app (absent in older saved data). */
   customRules?: CustomRule[];
@@ -559,6 +587,7 @@ export function buildSeed(now: number = Date.now()): SeedData {
         version: c.v,
       })),
       libraryIds: d.lib ?? [],
+      source: originalEmail(d, new Date(now + d.launchInDays * 24 * H).toISOString().slice(0, 10), iso(d.ageH)),
     };
   });
 
