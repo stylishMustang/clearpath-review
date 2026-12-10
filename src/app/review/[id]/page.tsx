@@ -381,43 +381,33 @@ export default function Review() {
             </Card>
           )}
 
-          {/* Discussion */}
-          <Card>
-            <CardHeader><CardTitle>Discussion</CardTitle></CardHeader>
-            <CardContent>
-            <div className="space-y-3">
-              {s.comments.map((c) => {
-                const mine = c.authorId === user.id;
-                return (
-                  <div key={c.id} className={mine ? "flex flex-row-reverse gap-2" : "flex gap-2"}>
-                    <UserAvatar user={userById(c.authorId)} size="sm" className="mt-5" />
-                    <div className={mine ? "flex max-w-[85%] flex-col items-end" : "flex max-w-[85%] flex-col items-start"}>
-                      <div className="mb-1 px-1 text-[11px] text-muted-foreground">{userById(c.authorId)?.name} · {fmtDate(c.at)} · v{c.version}</div>
-                      <div className={mine ? "rounded-2xl bg-plum px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-bone" : "rounded-2xl bg-fill-strong px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap"}><Mentions text={c.text} /></div>
-                    </div>
-                  </div>
-                );
-              })}
-              {!s.comments.length && <div className="text-sm text-muted-foreground">No comments yet.</div>}
-            </div>
-            {!!s.notices?.length && (
-              <ul className="mt-4 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
-                {s.notices.map((n) => (
-                  <li key={n.at + n.toId + n.kind} className="flex items-center gap-1.5">
-                    <Bell className="size-3 shrink-0" />
-                    <span>{userById(n.toId)?.name} was emailed ({n.kind === "mention" ? "tagged in a comment" : n.kind === "comment" ? "new comment" : n.kind === "removed" ? "removed as reviewer" : "added as reviewer"}) · {fmtDate(n.at)} · simulated</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <CommentBox onSend={(t) => store.comment(s.id, t)} flagText={reviewing && cur.flags.length ? flagText : ""} flagCount={cur.flags.length} />
-            </CardContent>
-          </Card>
-
         </div>
 
         {/* Review side */}
         <div className="space-y-4 lg:col-span-2">
+          {s.status === "approved" && s.decidedAt && (
+            <Card className="border-ink-green/40">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-1.5 text-ink-green"><BadgeCheck className="size-5" />Approved for use</CardTitle>
+                <CardAction><span className="rounded-lg border-2 border-ink-green px-2.5 py-0.5 text-[13px] font-semibold tracking-wide text-ink-green uppercase">Approved</span></CardAction>
+                <CardDescription>The record an examiner would ask for, kept with the asset.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                  <div><dt className="text-xs text-muted-foreground">Approval code</dt><dd className="font-mono font-medium">{s.id}-V{cur.n}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Version</dt><dd className="font-medium">v{cur.n} of {s.versions.length}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Approved by</dt><dd className="font-medium">{approver?.name ?? "Unknown"}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Date</dt><dd className="font-medium">{fmtDate(s.decidedAt)}</dd></div>
+                  <div className="col-span-2"><dt className="text-xs text-muted-foreground">Re-review due</dt><dd className="font-medium">{validUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd></div>
+                </dl>
+                <div>
+                  <SectionLabel>Disclosure wording in force at approval</SectionLabel>
+                  <div className="max-h-32 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {showReview && (
             <>
           <Card>
@@ -469,6 +459,39 @@ export default function Review() {
             </>
           )}
 
+          {/* Discussion */}
+          <Card>
+            <CardHeader><CardTitle>Discussion</CardTitle></CardHeader>
+            <CardContent>
+            <div className="space-y-3">
+              {s.comments.map((c) => {
+                const mine = c.authorId === user.id;
+                return (
+                  <div key={c.id} className={mine ? "flex flex-row-reverse gap-2" : "flex gap-2"}>
+                    <UserAvatar user={userById(c.authorId)} size="sm" className="mt-5" />
+                    <div className={mine ? "flex max-w-[85%] flex-col items-end" : "flex max-w-[85%] flex-col items-start"}>
+                      <div className="mb-1 px-1 text-[11px] text-muted-foreground">{userById(c.authorId)?.name} · {fmtDate(c.at)} · v{c.version}</div>
+                      <div className={mine ? "rounded-2xl bg-plum px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap text-bone" : "rounded-2xl bg-fill-strong px-3.5 py-2 text-[15px] leading-snug whitespace-pre-wrap"}><Mentions text={c.text} /></div>
+                    </div>
+                  </div>
+                );
+              })}
+              {!s.comments.length && <div className="text-sm text-muted-foreground">No comments yet.</div>}
+            </div>
+            {!!s.notices?.length && (
+              <ul className="mt-4 space-y-1 border-t border-border pt-3 text-xs text-muted-foreground">
+                {s.notices.map((n) => (
+                  <li key={n.at + n.toId + n.kind} className="flex items-center gap-1.5">
+                    <Bell className="size-3 shrink-0" />
+                    <span>{userById(n.toId)?.name} was emailed ({n.kind === "mention" ? "tagged in a comment" : n.kind === "comment" ? "new comment" : n.kind === "removed" ? "removed as reviewer" : "added as reviewer"}) · {fmtDate(n.at)} · simulated</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <CommentBox onSend={(t) => store.comment(s.id, t)} flagText={reviewing && cur.flags.length ? flagText : ""} flagCount={cur.flags.length} />
+            </CardContent>
+          </Card>
+
           {match && (
             <div className="rounded-3xl border border-border bg-sand p-6 text-sm">
               <div className="eyebrow mb-1 text-xs!">Precedent</div>
@@ -478,29 +501,6 @@ export default function Review() {
                 <Link href={`/review/${match.id}`} className="font-mono font-medium text-plum underline">{match.id}</Link>, approved earlier for the same product. Check the differences instead of reviewing from scratch.
               </p>
             </div>
-          )}
-
-          {s.status === "approved" && s.decidedAt && (
-            <Card className="border-ink-green/40">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-1.5 text-ink-green"><BadgeCheck className="size-5" />Approved for use</CardTitle>
-                <CardAction><span className="rounded-lg border-2 border-ink-green px-2.5 py-0.5 text-[13px] font-semibold tracking-wide text-ink-green uppercase">Approved</span></CardAction>
-                <CardDescription>The record an examiner would ask for, kept with the asset.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                  <div><dt className="text-xs text-muted-foreground">Approval code</dt><dd className="font-mono font-medium">{s.id}-V{cur.n}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Version</dt><dd className="font-medium">v{cur.n} of {s.versions.length}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Approved by</dt><dd className="font-medium">{approver?.name ?? "Unknown"}</dd></div>
-                  <div><dt className="text-xs text-muted-foreground">Date</dt><dd className="font-medium">{fmtDate(s.decidedAt)}</dd></div>
-                  <div className="col-span-2"><dt className="text-xs text-muted-foreground">Re-review due</dt><dd className="font-medium">{validUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd></div>
-                </dl>
-                <div>
-                  <SectionLabel>Disclosure wording in force at approval</SectionLabel>
-                  <div className="max-h-32 overflow-y-auto rounded-2xl bg-fill p-3 text-[13px] leading-relaxed">{cur.disclosures || "None"}</div>
-                </div>
-              </CardContent>
-            </Card>
           )}
 
         </div>
